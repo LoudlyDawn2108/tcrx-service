@@ -1,0 +1,14 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+# TestContainers will override datasource settings
+# No need to specify datasource here as @TestContainers will handle it
+
+logging:
+  level:
+    com.tcrx: DEBUG
+    org.springframework.jdbc: DEBUG
+    org.testcontainers: DEBUG

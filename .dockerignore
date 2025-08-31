@@ -1,0 +1,28 @@
+# Exclude build artifacts and IDE files
+build/
+.gradle/
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# Exclude version control
+.git/
+.gitignore
+
+# Exclude logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Exclude test reports
+reports/
+
+# Exclude local environment files
+.env
+.env.local
+
+# Exclude documentation that's not needed in container
+docs/
+*.md
+!README.md

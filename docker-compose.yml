@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+    postgres:
+        image: postgres:15-alpine
+        container_name: tcrx-postgres
+        environment:
+            POSTGRES_DB: tcrx
+            POSTGRES_USER: tcrx_user
+            POSTGRES_PASSWORD: tcrx_password
+            POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+        ports:
+            - "5432:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U tcrx_user -d tcrx"]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        networks:
+            - tcrx-network
+
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        container_name: tcrx-app
+        environment:
+            DATABASE_URL: jdbc:postgresql://postgres:5432/tcrx
+            DATABASE_USERNAME: tcrx_user
+            DATABASE_PASSWORD: tcrx_password
+            DATABASE_DRIVER: org.postgresql.Driver
+            SPRING_PROFILES_ACTIVE: docker
+        ports:
+            - "8080:8080"
+        depends_on:
+            postgres:
+                condition: service_healthy
+        networks:
+            - tcrx-network
+
+volumes:
+    postgres_data:
+
+networks:
+    tcrx-network:
+        driver: bridge

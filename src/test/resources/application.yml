@@ -1,0 +1,45 @@
+spring:
+  datasource:
+    # TestContainers will override these values
+    url: jdbc:postgresql://localhost:5432/test
+    username: test
+    password: test
+    driver-class-name: org.postgresql.Driver
+  
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  
+  jpa:
+    open-in-view: false
+
+# Test-specific configuration
+pricing:
+  pricePerSuccess: 1
+  initialFreeCredits: 10
+
+registration:
+  retry:
+    maxAttempts: 5
+    maxDurationMs: 10000
+    intervalMs: 100
+  scheduler:
+    prefetchHorizonSeconds: 60
+    clockSkewToleranceMs: 1000
+  attempt:
+    timeoutMs: 3000
+
+jobs:
+  attemptRetentionDays: 1
+
+security:
+  jwt:
+    ttlMinutes: 30
+    secret: mySecretKeyThatIsAtLeast256BitsLongToSatisfyTheJWTLibraryRequirements1234567890
+
+logging:
+  level:
+    com.tcrx: DEBUG
+    org.testcontainers: INFO
+    org.springframework.test: DEBUG
