@@ -2,6 +2,7 @@ package com.tcrx.domain.repository;
 
 import com.tcrx.domain.model.JobStatus;
 import com.tcrx.domain.model.RegistrationJob;
+import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -15,8 +16,15 @@ import java.util.UUID;
 @Repository
 public interface RegistrationJobRepository extends CrudRepository<RegistrationJob, UUID> {
     
-    @Query("SELECT * FROM registration_jobs WHERE user_id = :userId ORDER BY created_at DESC")
-    List<RegistrationJob> findByUserIdOrderByCreatedAtDesc(@Param("userId") UUID userId);
+    @Query("SELECT * FROM registration_jobs WHERE user_id = :userId ORDER BY created_at DESC LIMIT :limit")
+    List<RegistrationJob> findByUserIdOrderByCreatedAtDesc(@Param("userId") UUID userId, @Param("limit") int limit);
+    
+    @Query("SELECT * FROM registration_jobs WHERE user_id = :userId AND status = :status ORDER BY created_at DESC LIMIT :limit")
+    List<RegistrationJob> findByUserIdAndStatusOrderByCreatedAtDesc(
+        @Param("userId") UUID userId, 
+        @Param("status") JobStatus status, 
+        @Param("limit") int limit
+    );
     
     @Query("SELECT * FROM registration_jobs WHERE status = :status ORDER BY start_at ASC")
     List<RegistrationJob> findByStatusOrderByStartAtAsc(@Param("status") JobStatus status);
@@ -35,4 +43,27 @@ public interface RegistrationJobRepository extends CrudRepository<RegistrationJo
     
     @Query("SELECT * FROM registration_jobs WHERE status = 'SUCCEEDED' AND billed = false")
     List<RegistrationJob> findUnbilledSuccessfulJobs();
+    
+    @Query("SELECT * FROM registration_jobs WHERE status = 'PENDING' AND start_at <= :cutoff ORDER BY start_at ASC LIMIT 500 FOR UPDATE SKIP LOCKED")
+    List<RegistrationJob> selectPendingWithinHorizon(@Param("cutoff") Instant cutoff);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = 'READY', updated_at = :now WHERE id = :id")
+    int markReady(@Param("id") UUID id, @Param("now") Instant now);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = :toStatus, updated_at = :now WHERE id = :id AND status = :fromStatus")
+    int transition(@Param("id") UUID id, @Param("fromStatus") JobStatus fromStatus, @Param("toStatus") JobStatus toStatus, @Param("now") Instant now);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = 'SUCCEEDED', success_at = :now, updated_at = :now WHERE id = :id AND status != 'SUCCEEDED' AND status != 'SUCCEEDED_UNPAID'")
+    int markSucceededIfNot(@Param("id") UUID id, @Param("now") Instant now);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = 'FAILED', updated_at = :now WHERE id = :id")
+    int markFailed(@Param("id") UUID id, @Param("now") Instant now);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = 'FAILED', updated_at = :now WHERE id = :id")
+    int markFailedWithReason(@Param("id") UUID id, @Param("now") Instant now);
 }

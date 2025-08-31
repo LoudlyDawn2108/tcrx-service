@@ -6,11 +6,10 @@ public enum JobStatus {
     IN_PROGRESS,
     SUCCEEDED,
     FAILED,
-    CANCELLED,
     SUCCEEDED_UNPAID;
     
     public boolean isTerminal() {
-        return this == SUCCEEDED || this == FAILED || this == CANCELLED || this == SUCCEEDED_UNPAID;
+        return this == SUCCEEDED || this == FAILED || this == SUCCEEDED_UNPAID;
     }
     
     public boolean isActive() {

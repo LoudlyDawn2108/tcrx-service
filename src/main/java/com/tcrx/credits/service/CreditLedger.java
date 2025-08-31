@@ -32,4 +32,36 @@ public interface CreditLedger {
      * @return true if debit was successful, false if insufficient balance
      */
     boolean debitIfSufficient(UUID userId, long amount, String reason, UUID jobId);
+    
+    /**
+     * Credit credits to a user (alias for grant for backward compatibility)
+     * @param userId the user ID
+     * @param amount the amount to credit
+     * @param reason the reason for crediting
+     */
+    default void credit(UUID userId, long amount, String reason) {
+        grant(userId, amount, reason);
+    }
+    
+    /**
+     * Debit credits from a user (non-atomic version for testing/admin)
+     * @param userId the user ID
+     * @param amount the amount to debit
+     * @param reason the reason for debiting
+     * @param jobId optional job ID associated with the debit
+     */
+    default void debit(UUID userId, long amount, String reason, UUID jobId) {
+        if (!debitIfSufficient(userId, amount, reason, jobId)) {
+            throw new InsufficientCreditsException("Insufficient credits for user: " + userId);
+        }
+    }
+    
+    /**
+     * Exception thrown when attempting to debit more credits than available
+     */
+    class InsufficientCreditsException extends RuntimeException {
+        public InsufficientCreditsException(String message) {
+            super(message);
+        }
+    }
 }
