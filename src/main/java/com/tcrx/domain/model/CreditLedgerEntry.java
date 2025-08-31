@@ -36,7 +36,10 @@ public record CreditLedgerEntry(
         INITIAL_GRANT,
         PURCHASE,
         JOB_SUCCESS_DEBIT,
+        JOB_SUCCESS,
         REFUND,
-        ADMIN_ADJUSTMENT
+        ADMIN_ADJUSTMENT,
+        SIGNUP_BONUS,
+        MANUAL_GRANT
     }
 }

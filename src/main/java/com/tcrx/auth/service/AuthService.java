@@ -5,12 +5,10 @@ import com.tcrx.auth.dto.AuthResponse;
 import com.tcrx.auth.dto.LoginRequest;
 import com.tcrx.auth.dto.SignupRequest;
 import com.tcrx.auth.dto.UserProfile;
-import com.tcrx.credits.service.CreditsQueryService;
-import com.tcrx.domain.model.CreditLedgerEntry;
+import com.tcrx.credits.config.PricingProperties;
+import com.tcrx.credits.service.CreditLedger;
 import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.CreditLedgerRepository;
 import com.tcrx.domain.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,27 +20,24 @@ import java.util.UUID;
 public class AuthService {
     
     private final UserRepository userRepository;
-    private final CreditLedgerRepository creditLedgerRepository;
     private final PasswordService passwordService;
     private final JwtService jwtService;
-    private final CreditsQueryService creditsQueryService;
+    private final CreditLedger creditLedger;
     private final JwtProperties jwtProperties;
-    private final int initialFreeCredits;
+    private final PricingProperties pricingProperties;
     
     public AuthService(UserRepository userRepository,
-                      CreditLedgerRepository creditLedgerRepository,
                       PasswordService passwordService,
                       JwtService jwtService,
-                      CreditsQueryService creditsQueryService,
+                      CreditLedger creditLedger,
                       JwtProperties jwtProperties,
-                      @Value("${pricing.initialFreeCredits}") int initialFreeCredits) {
+                      PricingProperties pricingProperties) {
         this.userRepository = userRepository;
-        this.creditLedgerRepository = creditLedgerRepository;
         this.passwordService = passwordService;
         this.jwtService = jwtService;
-        this.creditsQueryService = creditsQueryService;
+        this.creditLedger = creditLedger;
         this.jwtProperties = jwtProperties;
-        this.initialFreeCredits = initialFreeCredits;
+        this.pricingProperties = pricingProperties;
     }
     
     /**
@@ -58,18 +53,12 @@ public class AuthService {
             
             // Create user with initial credits
             User user = User.create(request.username(), passwordHash)
-                    .withCredits(initialFreeCredits);
+                    .withCredits(pricingProperties.initialFreeCredits());
             
             User savedUser = userRepository.save(user);
             
-            // Create initial credit ledger entry
-            CreditLedgerEntry initialCredits = CreditLedgerEntry.create(
-                    savedUser.getId(),
-                    initialFreeCredits,
-                    CreditLedgerEntry.CreditReason.INITIAL_GRANT,
-                    null
-            );
-            creditLedgerRepository.save(initialCredits);
+            // Grant initial credits using CreditLedger
+            creditLedger.grant(savedUser.getId(), pricingProperties.initialFreeCredits(), "INITIAL_GRANT");
             
             // Generate JWT token
             String token = jwtService.generateToken(savedUser.getId(), savedUser.username());
@@ -105,9 +94,9 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         
-        int currentCredits = creditsQueryService.getCurrentBalance(userId);
+        long currentCredits = creditLedger.balance(userId);
         
-        return new UserProfile(user.getId(), user.username(), currentCredits);
+        return new UserProfile(user.getId(), user.username(), (int) currentCredits);
     }
     
     public static class UsernameAlreadyExistsException extends RuntimeException {

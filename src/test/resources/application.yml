@@ -1,9 +1,9 @@
 spring:
   datasource:
     # TestContainers will override these values
-    url: jdbc:postgresql://localhost:5432/test
-    username: test
-    password: test
+    url: jdbc:postgresql://localhost:5432/tcrx
+    username: tcrx_user
+    password: tcrx_password
     driver-class-name: org.postgresql.Driver
   
   flyway:

@@ -42,6 +42,9 @@ registration:
     maxAttempts: ${RETRY_MAX_ATTEMPTS:100}
     maxDurationMs: ${RETRY_MAX_DURATION_MS:30000}
     intervalMs: ${RETRY_INTERVAL_MS:0}
+
+credits:
+  engine: ${CREDITS_ENGINE:jdbc} # jdbc or tigerbeetle
   scheduler:
     prefetchHorizonSeconds: ${SCHEDULER_PREFETCH_HORIZON_SECONDS:600}
     clockSkewToleranceMs: ${SCHEDULER_CLOCK_SKEW_TOLERANCE_MS:1000}

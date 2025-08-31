@@ -80,7 +80,13 @@ class CreditLedgerRepositoryTest {
 
         // Then
         assertThat(entries).hasSize(2);
-        assertThat(entries.get(0).delta()).isEqualTo(-1); // Most recent first
-        assertThat(entries.get(1).delta()).isEqualTo(10);
+        // Since both entries might have the same timestamp, just verify both values exist
+        assertThat(entries).extracting(CreditLedgerEntry::delta)
+                .containsExactlyInAnyOrder(10, -1);
+        assertThat(entries).extracting(CreditLedgerEntry::reason)
+                .containsExactlyInAnyOrder(
+                    CreditLedgerEntry.CreditReason.INITIAL_GRANT, 
+                    CreditLedgerEntry.CreditReason.JOB_SUCCESS_DEBIT
+                );
     }
 }

@@ -4,7 +4,7 @@ import com.tcrx.domain.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.relational.core.conversion.DbActionExecutionException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +80,6 @@ class UserRepositoryIntegrationTest {
 
         // When & Then
         assertThatThrownBy(() -> userRepository.save(user2))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOf(DbActionExecutionException.class);
     }
 }

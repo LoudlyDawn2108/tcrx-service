@@ -5,10 +5,9 @@ import com.tcrx.auth.dto.AuthResponse;
 import com.tcrx.auth.dto.LoginRequest;
 import com.tcrx.auth.dto.SignupRequest;
 import com.tcrx.auth.dto.UserProfile;
-import com.tcrx.credits.service.CreditsQueryService;
-import com.tcrx.domain.model.CreditLedgerEntry;
+import com.tcrx.credits.config.PricingProperties;
+import com.tcrx.credits.service.CreditLedger;
 import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.CreditLedgerRepository;
 import com.tcrx.domain.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +22,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,31 +32,31 @@ class AuthServiceTest {
     private UserRepository userRepository;
     
     @Mock
-    private CreditLedgerRepository creditLedgerRepository;
-    
-    @Mock
     private PasswordService passwordService;
     
     @Mock
     private JwtService jwtService;
     
     @Mock
-    private CreditsQueryService creditsQueryService;
+    private CreditLedger creditLedger;
     
     private AuthService authService;
     private JwtProperties jwtProperties;
+    private PricingProperties pricingProperties;
     
     @BeforeEach
     void setUp() {
         jwtProperties = new JwtProperties("testSecret", 120);
+        pricingProperties = new PricingProperties();
+        pricingProperties.setInitialFreeCredits(10);
+        
         authService = new AuthService(
                 userRepository,
-                creditLedgerRepository,
                 passwordService,
                 jwtService,
-                creditsQueryService,
+                creditLedger,
                 jwtProperties,
-                10 // initialFreeCredits
+                pricingProperties
         );
     }
     
@@ -73,7 +73,6 @@ class AuthServiceTest {
         
         when(passwordService.hashPassword("password123")).thenReturn(hashedPassword);
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
-        when(creditLedgerRepository.save(any(CreditLedgerEntry.class))).thenReturn(mock(CreditLedgerEntry.class));
         when(jwtService.generateToken(userId, "testuser")).thenReturn(token);
         
         // When
@@ -84,7 +83,7 @@ class AuthServiceTest {
         assertEquals(120, response.expiresAtMinutes());
         
         verify(userRepository).save(any(User.class));
-        verify(creditLedgerRepository).save(any(CreditLedgerEntry.class));
+        verify(creditLedger).grant(userId, 10L, "INITIAL_GRANT");
         verify(jwtService).generateToken(userId, "testuser");
     }
     
@@ -153,7 +152,7 @@ class AuthServiceTest {
         User user = new User(userId, "testuser", "hashedPassword", Instant.now(), 10);
         
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(creditsQueryService.getCurrentBalance(userId)).thenReturn(25);
+        when(creditLedger.balance(userId)).thenReturn(25L);
         
         // When
         UserProfile profile = authService.getUserProfile(userId);

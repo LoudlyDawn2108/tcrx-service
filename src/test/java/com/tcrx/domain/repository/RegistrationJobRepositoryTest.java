@@ -5,7 +5,7 @@ import com.tcrx.domain.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.jdbc.DataJdbcTest;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.relational.core.conversion.DbActionExecutionException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -88,7 +88,7 @@ class RegistrationJobRepositoryTest {
         registrationJobRepository.save(job1);
         
         assertThatThrownBy(() -> registrationJobRepository.save(job2))
-            .isInstanceOf(DataIntegrityViolationException.class);
+            .isInstanceOf(DbActionExecutionException.class);
     }
 
     @Test
