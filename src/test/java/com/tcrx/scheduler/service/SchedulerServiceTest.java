@@ -27,9 +27,6 @@ class SchedulerServiceTest {
     @Mock
     private JobService jobService;
     
-    @Mock
-    private AdvisoryLockService lockService;
-    
     private DispatchChannel dispatchChannel;
     private FakeTimeProvider timeProvider;
     private SchedulerService schedulerService;
@@ -45,7 +42,6 @@ class SchedulerServiceTest {
         schedulerService = new SchedulerService(
             properties,
             jobService,
-            lockService,
             dispatchChannel,
             timeProvider,
             meterRegistry

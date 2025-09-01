@@ -2,6 +2,8 @@ package com.tcrx.dispatcher.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Service;
 
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,6 +13,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Mock implementation of UpstreamRegistrationService for testing.
  * Simulates various failure scenarios and eventual success.
  */
+@Service
+@ConditionalOnProperty(name = "upstream.client.enabled", havingValue = "false", matchIfMissing = true)
 public class MockUpstreamRegistrationService implements UpstreamRegistrationService {
     
     private static final Logger logger = LoggerFactory.getLogger(MockUpstreamRegistrationService.class);

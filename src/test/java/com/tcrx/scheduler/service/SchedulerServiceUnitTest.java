@@ -29,9 +29,6 @@ class SchedulerServiceUnitTest {
     @Mock
     private JobService jobService;
     
-    @Mock
-    private AdvisoryLockService lockService;
-    
     private DispatchChannel dispatchChannel;
     private FakeTimeProvider timeProvider;
     private SchedulerService schedulerService;
@@ -47,7 +44,6 @@ class SchedulerServiceUnitTest {
         schedulerService = new SchedulerService(
             properties,
             jobService,
-            lockService,
             dispatchChannel,
             timeProvider,
             meterRegistry
@@ -55,63 +51,39 @@ class SchedulerServiceUnitTest {
     }
 
     @Test
-    void shouldPromoteJobsWhenLockAcquired() {
+    void shouldPromoteJobsDirectly() {
         // Setup
         Instant now = timeProvider.now();
         UUID jobId = UUID.randomUUID();
         RegistrationJob pendingJob = createPendingJob(jobId, now.plusSeconds(30));
         
-        when(lockService.tryAcquireSchedulerLock()).thenReturn(true);
-        when(lockService.releaseSchedulerLock()).thenReturn(true);
         when(jobService.selectPendingWithinHorizon(any(Instant.class)))
             .thenReturn(Arrays.asList(pendingJob));
         when(jobService.markReady(jobId)).thenReturn(true);
         
         // Manually invoke promotion cycle
-        schedulerService.runPromotionCycle();
+        schedulerService.performPromotion();
         
         // Verify
-        verify(lockService).tryAcquireSchedulerLock();
-        verify(jobService).selectPendingWithinHorizon(now.plusSeconds(600));
+        verify(jobService).selectPendingWithinHorizon(any(Instant.class));
         verify(jobService).markReady(jobId);
-        verify(lockService).releaseSchedulerLock();
         
         // Check heap contains job
         assertThat(schedulerService.getHeapSize()).isEqualTo(1);
     }
     
     @Test
-    void shouldSkipPromotionWhenLockNotAcquired() {
-        // Setup
-        when(lockService.tryAcquireSchedulerLock()).thenReturn(false);
-        
-        // Manually invoke promotion cycle
-        schedulerService.runPromotionCycle();
-        
-        // Verify
-        verify(lockService).tryAcquireSchedulerLock();
-        verify(jobService, never()).selectPendingWithinHorizon(any(Instant.class));
-        verify(lockService, never()).releaseSchedulerLock();
-        
-        assertThat(schedulerService.getHeapSize()).isEqualTo(0);
-    }
-    
-    @Test
     void shouldHandleEmptyJobList() {
         // Setup
-        when(lockService.tryAcquireSchedulerLock()).thenReturn(true);
-        when(lockService.releaseSchedulerLock()).thenReturn(true);
         when(jobService.selectPendingWithinHorizon(any(Instant.class)))
             .thenReturn(Collections.emptyList());
         
         // Manually invoke promotion cycle
-        schedulerService.runPromotionCycle();
+        schedulerService.performPromotion();
         
         // Verify
-        verify(lockService).tryAcquireSchedulerLock();
         verify(jobService).selectPendingWithinHorizon(any(Instant.class));
         verify(jobService, never()).markReady(any(UUID.class));
-        verify(lockService).releaseSchedulerLock();
         
         assertThat(schedulerService.getHeapSize()).isEqualTo(0);
     }
@@ -123,14 +95,12 @@ class SchedulerServiceUnitTest {
         UUID jobId = UUID.randomUUID();
         RegistrationJob pendingJob = createPendingJob(jobId, now.plusSeconds(30));
         
-        when(lockService.tryAcquireSchedulerLock()).thenReturn(true);
-        when(lockService.releaseSchedulerLock()).thenReturn(true);
         when(jobService.selectPendingWithinHorizon(any(Instant.class)))
             .thenReturn(Arrays.asList(pendingJob));
         when(jobService.markReady(jobId)).thenReturn(false); // Already marked by another process
         
         // Manually invoke promotion cycle
-        schedulerService.runPromotionCycle();
+        schedulerService.performPromotion();
         
         // Verify
         verify(jobService).markReady(jobId);

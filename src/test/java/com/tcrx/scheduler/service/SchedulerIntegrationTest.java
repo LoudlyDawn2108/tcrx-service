@@ -2,10 +2,12 @@ package com.tcrx.scheduler.service;
 
 import com.tcrx.domain.model.JobStatus;
 import com.tcrx.domain.model.RegistrationJob;
+import com.tcrx.domain.model.User;
 import com.tcrx.domain.repository.RegistrationJobRepository;
-import com.tcrx.scheduler.service.AdvisoryLockService;
+import com.tcrx.domain.repository.UserRepository;
 import com.tcrx.scheduler.service.DispatchChannel;
 import com.tcrx.scheduler.service.SchedulerService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,19 +48,31 @@ class SchedulerIntegrationTest {
     private RegistrationJobRepository jobRepository;
     
     @Autowired
-    private AdvisoryLockService advisoryLockService;
-    
-    @Autowired
     private DispatchChannel dispatchChannel;
-    
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private UUID userId;
+
     @Autowired
     private SchedulerService schedulerService;
+
+    @BeforeEach
+    void setUp() {
+        // Create unique user for each test to avoid conflicts
+        String uniqueUsername = "testuser_" + System.currentTimeMillis() + "_" + Math.random();
+        User user = User.create(uniqueUsername, "passwordhash").withCredits(0);
+        User savedUser = userRepository.save(user);
+        userId = savedUser.getId();
+    }
+
 
     @Test
     void shouldCreateJobAndAddToHeap() {
         // Create a PENDING job
         RegistrationJob job = RegistrationJob.create(
-            UUID.randomUUID(),
+            userId,
             "COURSE123",
             "PERIOD456",
             Instant.now().plusSeconds(300), // 5 minutes in future

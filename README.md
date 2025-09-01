@@ -121,13 +121,20 @@ The application is organized into Spring Modulith modules:
 
 ## Environment Variables
 
-| Variable           | Description               | Default                               |
-| ------------------ | ------------------------- | ------------------------------------- |
-| DATABASE_URL       | PostgreSQL connection URL | jdbc:postgresql://localhost:5432/tcrx |
-| DATABASE_USERNAME  | Database username         | tcrx_user                             |
-| DATABASE_PASSWORD  | Database password         | tcrx_password                         |
-| JWT_SECRET         | JWT signing secret        | (change in production)                |
-| PROMETHEUS_ENABLED | Enable Prometheus metrics | true                                  |
+| Variable                        | Description                         | Default                                                          |
+| ------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| DATABASE_URL                    | PostgreSQL connection URL           | jdbc:postgresql://localhost:5432/tcrx                            |
+| DATABASE_USERNAME               | Database username                   | tcrx_user                                                        |
+| DATABASE_PASSWORD               | Database password                   | tcrx_password                                                    |
+| JWT_SECRET                      | JWT signing secret                  | (change in production)                                           |
+| PROMETHEUS_ENABLED              | Enable Prometheus metrics           | true                                                             |
+| UPSTREAM_CLIENT_ENABLED         | Enable real upstream HTTP client    | false                                                            |
+| UPSTREAM_BASE_URL               | Upstream API base URL               | http://localhost:3000                                            |
+| UPSTREAM_LOGIN_PATH             | Upstream login endpoint path        | /api/login                                                       |
+| UPSTREAM_REGISTER_PATH_TEMPLATE | Upstream registration path template | /api/cs_reg_mongo/add-register/{personId}/{registrationPeriodId} |
+| UPSTREAM_SESSION_TTL_MINUTES    | Session cache TTL in minutes        | 60                                                               |
+| UPSTREAM_CONNECT_TIMEOUT_MS     | Connection timeout in milliseconds  | 5000                                                             |
+| UPSTREAM_READ_TIMEOUT_MS        | Read timeout in milliseconds        | 10000                                                            |
 
 ## Development Workflow
 

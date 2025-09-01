@@ -49,6 +49,16 @@ registration:
   attempt:
     timeoutMs: ${ATTEMPT_TIMEOUT_MS:6000}
 
+upstream:
+  baseUrl: ${UPSTREAM_BASE_URL:http://localhost:3000}
+  loginPath: ${UPSTREAM_LOGIN_PATH:/api/login}
+  registerPathTemplate: ${UPSTREAM_REGISTER_PATH_TEMPLATE:/api/cs_reg_mongo/add-register/{personId}/{registrationPeriodId}}
+  sessionTtlMinutes: ${UPSTREAM_SESSION_TTL_MINUTES:60}
+  connectTimeoutMs: ${UPSTREAM_CONNECT_TIMEOUT_MS:5000}
+  readTimeoutMs: ${UPSTREAM_READ_TIMEOUT_MS:10000}
+  client:
+    enabled: ${UPSTREAM_CLIENT_ENABLED:false} # Set to true to use real HTTP client
+
 credits:
   engine: ${CREDITS_ENGINE:jdbc} # jdbc or tigerbeetle
 

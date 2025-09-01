@@ -5,11 +5,14 @@ import com.tcrx.dispatcher.service.*;
 import com.tcrx.domain.model.JobStatus;
 import com.tcrx.domain.model.RegistrationJob;
 import com.tcrx.domain.model.RegistrationJobAttempt;
+import com.tcrx.domain.model.User;
 import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
+import com.tcrx.domain.repository.UserRepository;
 import com.tcrx.infrastructure.time.SystemTimeProvider;
 import com.tcrx.scheduler.service.DispatchChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +37,6 @@ import static org.awaitility.Awaitility.await;
     "registration.retry.intervalMs=0", // No delay for faster tests
     "registration.attempt.timeoutMs=5000"
 })
-@Transactional
 class DispatcherIntegrationTest {
     
     @TestConfiguration
@@ -62,6 +64,9 @@ class DispatcherIntegrationTest {
     
     @Autowired
     private RegistrationJobAttemptRepository attemptRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
     
     @Autowired
     private DispatchChannel dispatchChannel;
@@ -93,24 +98,66 @@ class DispatcherIntegrationTest {
             properties,
             new SimpleMeterRegistry()
         );
-        
-        // Mock billing to always succeed by default
-        // Cast to our test implementation if we need to change behavior
+    }
+    
+    @AfterEach
+    void cleanup() {
+        // Clean up test data
+        attemptRepository.deleteAll();
+        jobRepository.deleteAll();
+        userRepository.deleteAll();
+    }
+    
+    private User createTestUser(UUID userId) {
+        User user = new User(userId, "testuser_" + userId.toString().substring(0, 8), "hashedPassword", null, 0);
+        return userRepository.save(user);
     }
     
     @Test
     void processJob_WithImmediateRetry_SucceedsEventually() {
         // Arrange
         UUID userId = UUID.randomUUID();
+        createTestUser(userId);
+        
         RegistrationJob job = RegistrationJob.create(
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
-            "idempotency-key", 5, 10000L
+            "idempotency-key-1", 5, 10000L
         );
         job = jobRepository.save(job.withStatus(JobStatus.READY));
         final UUID jobId = job.id();
         
+        // Use a mock that fails first 2 attempts then succeeds
+        UpstreamRegistrationService retryThenSucceedService = new UpstreamRegistrationService() {
+            private int attempts = 0;
+            
+            @Override
+            public RegistrationResult register(String userId, String courseSubjectId, String periodId, long timeoutMs) {
+                attempts++;
+                if (attempts <= 2) {
+                    return RegistrationResult.failure(500, "INTERNAL_ERROR", "Server error", 100);
+                } else {
+                    return RegistrationResult.success(100);
+                }
+            }
+        };
+        
+        DispatcherService testDispatcher = new DispatcherService(
+            dispatchChannel,
+            jobRepository,
+            attemptRepository,
+            retryThenSucceedService,
+            new InMemoryJobEventPublisher(),
+            billingService,
+            new SystemTimeProvider(),
+            new DispatcherProperties(
+                new DispatcherProperties.RetryConfig(5, 10000, 0),
+                new DispatcherProperties.AttemptConfig(5000)
+            ),
+            new SimpleMeterRegistry()
+        );
+        
         // Act
-        dispatcherService.processJob(jobId);
+        testDispatcher.processJob(jobId);
         
         // Assert
         await().untilAsserted(() -> {
@@ -129,9 +176,11 @@ class DispatcherIntegrationTest {
     void processJob_MaxAttemptsReached_FailsJob() {
         // Arrange - Create a job that will always fail with non-terminal errors
         UUID userId = UUID.randomUUID();
+        createTestUser(userId);
+        
         RegistrationJob job = RegistrationJob.create(
             userId, "ALWAYS_FAIL", "PERIOD456", Instant.now().minusSeconds(1),
-            "idempotency-key", 3, 10000L
+            "idempotency-key-2", 3, 10000L
         );
         job = jobRepository.save(job.withStatus(JobStatus.READY));
         
@@ -173,9 +222,11 @@ class DispatcherIntegrationTest {
     void processJob_TerminalFailure_FailsImmediately() {
         // Arrange
         UUID userId = UUID.randomUUID();
+        createTestUser(userId);
+        
         RegistrationJob job = RegistrationJob.create(
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
-            "idempotency-key", 5, 10000L
+            "idempotency-key-3", 5, 10000L
         );
         job = jobRepository.save(job.withStatus(JobStatus.READY));
         
@@ -215,19 +266,24 @@ class DispatcherIntegrationTest {
     void processJob_BillingFails_JobSucceedsButUnbilled() {
         // Arrange
         UUID userId = UUID.randomUUID();
+        createTestUser(userId);
+        
         RegistrationJob job = RegistrationJob.create(
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
-            "idempotency-key", 5, 10000L
+            "idempotency-key-4", 5, 10000L
         );
         job = jobRepository.save(job.withStatus(JobStatus.READY));
         
         // Make billing fail for this test
-        // This is a simplified approach - in a real scenario we'd use proper mocking
+        // Use a mock service that always succeeds so we can test billing failure
+        UpstreamRegistrationService alwaysSucceedService = (userId1, courseSubjectId, periodId, timeoutMs) -> 
+            UpstreamRegistrationService.RegistrationResult.success(100);
+        
         DispatcherService testDispatcher = new DispatcherService(
             dispatchChannel,
             jobRepository,
             attemptRepository,
-            mockUpstreamService,
+            alwaysSucceedService, // Always succeed upstream
             new InMemoryJobEventPublisher(),
             (userId1, jobId1, amount) -> false, // Always fail billing
             new SystemTimeProvider(),

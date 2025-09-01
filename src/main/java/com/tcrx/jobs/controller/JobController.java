@@ -70,7 +70,7 @@ public class JobController {
     public ResponseEntity<?> getJob(@PathVariable UUID id) {
         try {
             return jobService.getJob(id)
-                .map(job -> ResponseEntity.ok(job))
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
         } catch (Exception e) {
             logger.error("Error retrieving job {}", id, e);

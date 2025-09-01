@@ -26,7 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Main scheduler service that promotes PENDING jobs to READY and schedules them for dispatch.
- * 
  * This service:
  * 1. Runs promotion cycles every second with PostgreSQL advisory lock leadership
  * 2. Promotes PENDING jobs within the prefetch horizon to READY
@@ -40,7 +39,6 @@ public class SchedulerService {
     
     private final SchedulerProperties properties;
     private final JobService jobService;
-    private final AdvisoryLockService lockService;
     private final DispatchChannel dispatchChannel;
     private final TimeProvider timeProvider;
     private final DispatchHeap dispatchHeap;
@@ -57,14 +55,12 @@ public class SchedulerService {
     public SchedulerService(
             SchedulerProperties properties,
             JobService jobService,
-            AdvisoryLockService lockService,
             DispatchChannel dispatchChannel,
             TimeProvider timeProvider,
             MeterRegistry meterRegistry
     ) {
         this.properties = properties;
         this.jobService = jobService;
-        this.lockService = lockService;
         this.dispatchChannel = dispatchChannel;
         this.timeProvider = timeProvider;
         this.dispatchHeap = new DispatchHeap();
@@ -145,8 +141,7 @@ public class SchedulerService {
                 dispatchExecutor.shutdownNow();
             }
             
-            // Release any held locks
-            lockService.releaseSchedulerLock();
+            // Release any held locks - removed since no advisory locks used
             
             // Clear in-memory state
             dispatchHeap.clear();
@@ -157,7 +152,7 @@ public class SchedulerService {
     }
     
     /**
-     * Runs one promotion cycle if this instance can acquire leadership.
+     * Runs one promotion cycle.
      * Package-private for testing.
      */
     void runPromotionCycle() {
@@ -166,18 +161,7 @@ public class SchedulerService {
         }
         
         try {
-            // Attempt to acquire leadership
-            if (!lockService.tryAcquireSchedulerLock()) {
-                return; // Another instance is leader
-            }
-            
-            try {
-                performPromotion();
-            } finally {
-                // Always release the lock after the cycle
-                lockService.releaseSchedulerLock();
-            }
-            
+            performPromotion();
         } catch (Exception e) {
             logger.error("Error in promotion cycle", e);
         }

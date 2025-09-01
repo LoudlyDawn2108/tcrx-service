@@ -26,7 +26,7 @@ public record RegistrationJobAttempt(
             null, // Auto-generated
             jobId,
             attemptNumber,
-            null, // Let database handle timestamp
+            Instant.now(), // Set timestamp in application
             null,
             AttemptStatus.IN_PROGRESS,
             null,
