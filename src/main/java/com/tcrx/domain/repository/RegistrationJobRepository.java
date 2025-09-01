@@ -66,4 +66,8 @@ public interface RegistrationJobRepository extends CrudRepository<RegistrationJo
     @Modifying
     @Query("UPDATE registration_jobs SET status = 'FAILED', updated_at = :now WHERE id = :id")
     int markFailedWithReason(@Param("id") UUID id, @Param("now") Instant now);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET billed = true, updated_at = :now WHERE id = :id")
+    int markBilled(@Param("id") UUID id, @Param("now") Instant now);
 }
