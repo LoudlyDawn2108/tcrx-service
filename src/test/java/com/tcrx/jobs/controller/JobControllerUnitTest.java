@@ -21,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -93,22 +94,18 @@ class JobControllerUnitTest {
     }
     
     @Test
-    void createJob_WithInsufficientCredits_ShouldReturnPaymentRequired() {
+    void createJob_WithInsufficientCredits_ShouldThrowException() {
         // Given
         setupJwtMocking();
         when(jobService.createJob(userId, createJobRequest))
             .thenThrow(new JobService.InsufficientCreditsException("Insufficient credits"));
         
-        // When
-        ResponseEntity<?> response = jobController.createJob(createJobRequest, httpServletRequest);
+        // When & Then
+        assertThatThrownBy(() -> jobController.createJob(createJobRequest, httpServletRequest))
+            .isInstanceOf(JobService.InsufficientCreditsException.class)
+            .hasMessage("Insufficient credits");
         
-        // Then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.PAYMENT_REQUIRED);
-        assertThat(response.getBody()).isInstanceOf(JobController.ErrorResponse.class);
-        
-        JobController.ErrorResponse errorResponse = (JobController.ErrorResponse) response.getBody();
-        assertThat(errorResponse.code()).isEqualTo("INSUFFICIENT_CREDITS");
-        assertThat(errorResponse.message()).isEqualTo("Insufficient credits");
+        verify(jobService).createJob(userId, createJobRequest);
     }
     
     @Test
@@ -195,5 +192,67 @@ class JobControllerUnitTest {
         assertThat(response.getBody()).isEqualTo(jobs);
         
         verify(jobService).getJobsForUser(userId, 20, JobStatus.READY);
+    }
+    
+    @Test
+    void getJobAttempts_ShouldReturnAttempts() {
+        // Given
+        UUID jobId = UUID.randomUUID();
+        List<JobAttemptSummary> attempts = List.of(
+            new JobAttemptSummary(
+                1L, 
+                jobId, 
+                1, 
+                com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus.SUCCESS,
+                Instant.now().minusSeconds(60),
+                Instant.now().minusSeconds(30),
+                200,
+                null,
+                500L,
+                "Success"
+            )
+        );
+        
+        when(jobService.getJobAttempts(jobId, false)).thenReturn(attempts);
+        
+        // When
+        ResponseEntity<List<JobAttemptSummary>> response = jobController.getJobAttempts(jobId, false);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo(attempts);
+        
+        verify(jobService).getJobAttempts(jobId, false);
+    }
+    
+    @Test
+    void getJobAttempts_WithIncludeOld_ShouldReturnAllAttempts() {
+        // Given
+        UUID jobId = UUID.randomUUID();
+        List<JobAttemptSummary> attempts = List.of(
+            new JobAttemptSummary(
+                1L, 
+                jobId, 
+                1, 
+                com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus.SUCCESS,
+                Instant.now().minusSeconds(60),
+                Instant.now().minusSeconds(30),
+                200,
+                null,
+                500L,
+                "Success"
+            )
+        );
+        
+        when(jobService.getJobAttempts(jobId, true)).thenReturn(attempts);
+        
+        // When
+        ResponseEntity<List<JobAttemptSummary>> response = jobController.getJobAttempts(jobId, true);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo(attempts);
+        
+        verify(jobService).getJobAttempts(jobId, true);
     }
 }

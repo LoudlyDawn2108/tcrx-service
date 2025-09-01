@@ -192,8 +192,49 @@ public class JobService {
         return attemptRepository.countByJobId(jobId);
     }
     
+    public List<JobAttemptSummary> getJobAttempts(UUID jobId, boolean includeOld) {
+        // First verify the job exists
+        if (!jobRepository.findById(jobId).isPresent()) {
+            throw new JobNotFoundException("Job not found: " + jobId);
+        }
+        
+        List<com.tcrx.domain.model.RegistrationJobAttempt> attempts;
+        if (includeOld) {
+            attempts = attemptRepository.findByJobIdOrderByAttemptNumberDesc(jobId);
+        } else {
+            // Get retention threshold from configuration (7 days default)
+            Instant retentionThreshold = Instant.now().minusSeconds(7 * 24 * 60 * 60);
+            attempts = attemptRepository.findByJobIdAndStartedAtAfterOrderByAttemptNumberDesc(jobId, retentionThreshold);
+        }
+        
+        return attempts.stream()
+            .map(this::mapToAttemptSummary)
+            .toList();
+    }
+    
+    private JobAttemptSummary mapToAttemptSummary(com.tcrx.domain.model.RegistrationJobAttempt attempt) {
+        return new JobAttemptSummary(
+            attempt.id(),
+            attempt.jobId(),
+            attempt.attemptNumber(),
+            attempt.status(),
+            attempt.startedAt(),
+            attempt.endedAt(),
+            attempt.httpStatus(),
+            attempt.errorCode(),
+            attempt.latencyMs(),
+            attempt.message()
+        );
+    }
+    
     public static class InsufficientCreditsException extends RuntimeException {
         public InsufficientCreditsException(String message) {
+            super(message);
+        }
+    }
+    
+    public static class JobNotFoundException extends RuntimeException {
+        public JobNotFoundException(String message) {
             super(message);
         }
     }

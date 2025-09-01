@@ -15,6 +15,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * REST controller for job-related operations.
+ * Provides endpoints for creating, retrieving, and managing registration jobs.
+ */
 @RestController
 @RequestMapping("/api/jobs")
 public class JobController {
@@ -29,72 +33,80 @@ public class JobController {
         this.jwtService = jwtService;
     }
     
+    /**
+     * Create a new registration job
+     * @param request Job creation request
+     * @param httpRequest HTTP request for JWT extraction
+     * @return Created job summary
+     */
     @PostMapping
-    public ResponseEntity<?> createJob(@Valid @RequestBody CreateJobRequest request, HttpServletRequest httpRequest) {
-        try {
-            UUID userId = getUserIdFromRequest(httpRequest);
-            JobSummary job = jobService.createJob(userId, request);
-            logger.info("Created job {} for user {}", job.id(), userId);
-            return ResponseEntity.status(HttpStatus.CREATED).body(job);
-        } catch (JobService.InsufficientCreditsException e) {
-            logger.warn("Insufficient credits: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
-                .body(new ErrorResponse("INSUFFICIENT_CREDITS", e.getMessage()));
-        } catch (Exception e) {
-            logger.error("Error creating job", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("JOB_CREATION_FAILED", "Failed to create job"));
-        }
+    public ResponseEntity<JobSummary> createJob(@Valid @RequestBody CreateJobRequest request, HttpServletRequest httpRequest) {
+        UUID userId = getUserIdFromRequest(httpRequest);
+        JobSummary job = jobService.createJob(userId, request);
+        logger.info("Created job {} for user {}", job.id(), userId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(job);
     }
     
+    /**
+     * Create multiple registration jobs in bulk
+     * @param request Bulk job creation request
+     * @param httpRequest HTTP request for JWT extraction
+     * @return Bulk creation response with statistics
+     */
     @PostMapping("/bulk")
-    public ResponseEntity<?> createJobs(@Valid @RequestBody BulkCreateJobRequest request, HttpServletRequest httpRequest) {
-        try {
-            UUID userId = getUserIdFromRequest(httpRequest);
-            BulkCreateJobResponse response = jobService.createJobs(userId, request);
-            logger.info("Bulk created {} jobs for user {} (new: {}, existing: {})", 
-                response.totalRequested(), userId, response.totalCreated(), response.totalExisting());
-            return ResponseEntity.status(HttpStatus.CREATED).body(response);
-        } catch (JobService.InsufficientCreditsException e) {
-            logger.warn("Insufficient credits for bulk job creation: {}", e.getMessage());
-            return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED)
-                .body(new ErrorResponse("INSUFFICIENT_CREDITS", e.getMessage()));
-        } catch (Exception e) {
-            logger.error("Error creating bulk jobs", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("BULK_JOB_CREATION_FAILED", "Failed to create jobs"));
-        }
+    public ResponseEntity<BulkCreateJobResponse> createJobs(@Valid @RequestBody BulkCreateJobRequest request, HttpServletRequest httpRequest) {
+        UUID userId = getUserIdFromRequest(httpRequest);
+        BulkCreateJobResponse response = jobService.createJobs(userId, request);
+        logger.info("Bulk created {} jobs for user {} (new: {}, existing: {})", 
+            response.totalRequested(), userId, response.totalCreated(), response.totalExisting());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
     
+    /**
+     * Retrieve a specific job by ID
+     * @param id Job ID
+     * @return Job summary or 404 if not found
+     */
     @GetMapping("/{id}")
-    public ResponseEntity<?> getJob(@PathVariable UUID id) {
-        try {
-            return jobService.getJob(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-        } catch (Exception e) {
-            logger.error("Error retrieving job {}", id, e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("JOB_RETRIEVAL_FAILED", "Failed to retrieve job"));
-        }
+    public ResponseEntity<JobSummary> getJob(@PathVariable UUID id) {
+        return jobService.getJob(id)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
     }
     
+    /**
+     * Retrieve jobs for the authenticated user
+     * @param limit Maximum number of jobs to return (default 50)
+     * @param status Optional status filter
+     * @param httpRequest HTTP request for JWT extraction
+     * @return List of job summaries
+     */
     @GetMapping
-    public ResponseEntity<?> getJobs(
+    public ResponseEntity<List<JobSummary>> getJobs(
         @RequestParam(defaultValue = "50") int limit,
         @RequestParam(required = false) JobStatus status,
         HttpServletRequest httpRequest
     ) {
-        try {
-            UUID userId = getUserIdFromRequest(httpRequest);
-            List<JobSummary> jobs = jobService.getJobsForUser(userId, limit, status);
-            logger.debug("Retrieved {} jobs for user {} with status filter: {}", jobs.size(), userId, status);
-            return ResponseEntity.ok(jobs);
-        } catch (Exception e) {
-            logger.error("Error retrieving jobs", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("JOBS_RETRIEVAL_FAILED", "Failed to retrieve jobs"));
-        }
+        UUID userId = getUserIdFromRequest(httpRequest);
+        List<JobSummary> jobs = jobService.getJobsForUser(userId, limit, status);
+        logger.debug("Retrieved {} jobs for user {} with status filter: {}", jobs.size(), userId, status);
+        return ResponseEntity.ok(jobs);
+    }
+    
+    /**
+     * Retrieve attempts for a specific job
+     * @param id Job ID
+     * @param includeOld Whether to include attempts older than retention period
+     * @return List of job attempts
+     */
+    @GetMapping("/{id}/attempts")
+    public ResponseEntity<List<JobAttemptSummary>> getJobAttempts(
+        @PathVariable UUID id,
+        @RequestParam(defaultValue = "false") boolean includeOld
+    ) {
+        List<JobAttemptSummary> attempts = jobService.getJobAttempts(id, includeOld);
+        logger.debug("Retrieved {} attempts for job {} (includeOld: {})", attempts.size(), id, includeOld);
+        return ResponseEntity.ok(attempts);
     }
     
     private UUID getUserIdFromRequest(HttpServletRequest request) {
@@ -105,6 +117,4 @@ public class JobController {
         }
         throw new RuntimeException("No valid JWT token found");
     }
-    
-    public record ErrorResponse(String code, String message) {}
 }
