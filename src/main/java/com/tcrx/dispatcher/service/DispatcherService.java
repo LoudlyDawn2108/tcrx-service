@@ -8,11 +8,8 @@ import com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus;
 import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.scheduler.service.DispatchChannel;
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.DistributionSummary;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -20,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -43,13 +41,7 @@ public class DispatcherService {
     private final BillingService billingService;
     private final TimeProvider timeProvider;
     private final DispatcherProperties properties;
-    
-    // Metrics
-    private final Counter attemptsTotal;
-    private final Counter attemptsSuccess;
-    private final Counter attemptsFailure;
-    private final Timer attemptLatency;
-    private final DistributionSummary attemptsPerJobSuccess;
+    private final MetricsService metricsService;
     
     private final ExecutorService executorService;
     private final AtomicBoolean running = new AtomicBoolean(false);
@@ -63,7 +55,7 @@ public class DispatcherService {
             BillingService billingService,
             TimeProvider timeProvider,
             DispatcherProperties properties,
-            MeterRegistry meterRegistry) {
+            MetricsService metricsService) {
         this.dispatchChannel = dispatchChannel;
         this.jobRepository = jobRepository;
         this.attemptRepository = attemptRepository;
@@ -72,23 +64,7 @@ public class DispatcherService {
         this.billingService = billingService;
         this.timeProvider = timeProvider;
         this.properties = properties;
-        
-        // Initialize metrics
-        this.attemptsTotal = Counter.builder("registration.attempts.total")
-                .description("Total number of registration attempts")
-                .register(meterRegistry);
-        this.attemptsSuccess = Counter.builder("registration.attempts.success")
-                .description("Number of successful registration attempts")
-                .register(meterRegistry);
-        this.attemptsFailure = Counter.builder("registration.attempts.failure")
-                .description("Number of failed registration attempts")
-                .register(meterRegistry);
-        this.attemptLatency = Timer.builder("registration.attempt.latency")
-                .description("Registration attempt latency")
-                .register(meterRegistry);
-        this.attemptsPerJobSuccess = DistributionSummary.builder("registration.attempts.per.job.success")
-                .description("Number of attempts per successful job")
-                .register(meterRegistry);
+        this.metricsService = metricsService;
         
         // Create executor service with configurable thread pool
         // For now, use a single thread - can be made configurable later
@@ -163,10 +139,15 @@ public class DispatcherService {
         
         logger.info("Job {} transitioned to IN_PROGRESS", jobId);
         
+        // Update metrics - job is now active
+        metricsService.incrementActiveJobs();
+        metricsService.decrementQueueDepth();
+        
         // Get the job details
         RegistrationJob job = jobRepository.findById(jobId).orElse(null);
         if (job == null) {
             logger.error("Job {} not found after transition", jobId);
+            metricsService.decrementActiveJobs(); // Rollback metrics
             return;
         }
         
@@ -194,11 +175,12 @@ public class DispatcherService {
             attempt = attemptRepository.save(attempt);
             
             // Execute the registration attempt
+            Instant attemptStart = timeProvider.now();
             UpstreamRegistrationService.RegistrationResult result = executeAttempt(job, attempt);
+            Duration attemptDuration = Duration.between(attemptStart, timeProvider.now());
             
             // Update metrics
-            attemptsTotal.increment();
-            attemptLatency.record(result.latencyMs(), java.util.concurrent.TimeUnit.MILLISECONDS);
+            metricsService.recordAttemptStarted();
             
             // Complete the attempt record
             AttemptStatus attemptStatus = determineAttemptStatus(result);
@@ -211,13 +193,14 @@ public class DispatcherService {
             
             // Check if this attempt succeeded
             if (attemptStatus == AttemptStatus.SUCCESS) {
-                attemptsSuccess.increment();
-                attemptsPerJobSuccess.record(attemptNumber);
+                metricsService.recordAttemptSuccess(attemptDuration);
+                Duration timeToSuccess = Duration.between(jobStartTime, timeProvider.now());
+                metricsService.recordJobTimeToSuccess(timeToSuccess);
                 handleJobSuccess(job, attemptNumber);
                 return;
             }
             
-            attemptsFailure.increment();
+            metricsService.recordAttemptFailure(attemptDuration);
             
             // Check for terminal failure
             if (result.isTerminalFailure()) {
@@ -305,6 +288,10 @@ public class DispatcherService {
         if (updated > 0) {
             logger.info("Job {} succeeded after {} attempts", job.id(), totalAttempts);
             
+            // Record job success metrics
+            metricsService.recordJobSucceeded();
+            metricsService.decrementActiveJobs();
+            
             // Attempt billing
             boolean billingSuccess = billingService.billForSuccess(job.userId(), job.id(), 1); // TODO: get price from config
             
@@ -336,6 +323,10 @@ public class DispatcherService {
         
         if (updated > 0) {
             logger.info("Job {} failed after {} attempts: {}", job.id(), totalAttempts, reason);
+            
+            // Record job failure metrics
+            metricsService.recordJobFailed();
+            metricsService.decrementActiveJobs();
             
             // Publish failure event
             eventPublisher.publishJobFailed(job.id(), job.userId(), totalAttempts, reason);

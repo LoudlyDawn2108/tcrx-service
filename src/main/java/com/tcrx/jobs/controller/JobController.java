@@ -1,5 +1,6 @@
 package com.tcrx.jobs.controller;
 
+import com.tcrx.auth.service.AuthenticationRequiredException;
 import com.tcrx.auth.service.JwtService;
 import com.tcrx.domain.model.JobStatus;
 import com.tcrx.jobs.dto.*;
@@ -113,8 +114,12 @@ public class JobController {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             String token = authHeader.substring(7);
-            return jwtService.parseToken(token).userId();
+            try {
+                return jwtService.parseToken(token).userId();
+            } catch (Exception e) {
+                throw new AuthenticationRequiredException("Invalid JWT token");
+            }
         }
-        throw new RuntimeException("No valid JWT token found");
+        throw new AuthenticationRequiredException("No valid JWT token found");
     }
 }

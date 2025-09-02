@@ -1,6 +1,7 @@
 package com.tcrx.infrastructure.web;
 
 import com.tcrx.auth.service.AuthService;
+import com.tcrx.auth.service.AuthenticationRequiredException;
 import com.tcrx.credits.service.CreditLedger;
 import com.tcrx.jobs.service.JobService;
 import org.slf4j.Logger;
@@ -75,6 +76,13 @@ public class GlobalExceptionHandler {
         logger.warn("Access denied: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
             .body(ErrorResponse.of("ACCESS_DENIED", "Access denied"));
+    }
+    
+    @ExceptionHandler(AuthenticationRequiredException.class)
+    public ResponseEntity<ErrorResponse> handleAuthenticationRequired(AuthenticationRequiredException ex) {
+        logger.warn("Authentication required: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(ErrorResponse.of("AUTHENTICATION_REQUIRED", "Authentication required"));
     }
     
     @ExceptionHandler(Exception.class)

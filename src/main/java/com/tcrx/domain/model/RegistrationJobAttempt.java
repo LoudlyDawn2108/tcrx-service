@@ -36,6 +36,21 @@ public record RegistrationJobAttempt(
         );
     }
     
+    public static RegistrationJobAttempt create(UUID jobId, int attemptNumber, Instant startedAt, long timeoutMs) {
+        return new RegistrationJobAttempt(
+            null, // Auto-generated
+            jobId,
+            attemptNumber,
+            startedAt,
+            null,
+            AttemptStatus.IN_PROGRESS,
+            null,
+            null,
+            null,
+            null
+        );
+    }
+    
     public RegistrationJobAttempt complete(
         AttemptStatus status,
         Integer httpStatus,

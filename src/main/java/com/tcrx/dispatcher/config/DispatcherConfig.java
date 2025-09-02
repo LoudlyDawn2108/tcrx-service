@@ -2,7 +2,6 @@ package com.tcrx.dispatcher.config;
 
 import com.tcrx.dispatcher.service.DispatcherService;
 import com.tcrx.dispatcher.service.JobEventPublisher;
-import com.tcrx.dispatcher.service.InMemoryJobEventPublisher;
 import com.tcrx.dispatcher.service.UpstreamRegistrationService;
 import com.tcrx.dispatcher.service.BillingService;
 import com.tcrx.dispatcher.service.CreditLedgerBillingService;
@@ -10,6 +9,7 @@ import com.tcrx.scheduler.service.DispatchChannel;
 import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.credits.service.CreditLedger;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -22,11 +22,6 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties(DispatcherProperties.class)
 public class DispatcherConfig {
-    
-    @Bean
-    public JobEventPublisher jobEventPublisher() {
-        return new InMemoryJobEventPublisher();
-    }
     
     @Bean
     public BillingService billingService(CreditLedger creditLedger) {
@@ -43,7 +38,7 @@ public class DispatcherConfig {
             BillingService billingService,
             TimeProvider timeProvider,
             DispatcherProperties properties,
-            MeterRegistry meterRegistry) {
+            MetricsService metricsService) {
         return new DispatcherService(
             dispatchChannel,
             jobRepository,
@@ -53,7 +48,7 @@ public class DispatcherConfig {
             billingService,
             timeProvider,
             properties,
-            meterRegistry
+            metricsService
         );
     }
 }

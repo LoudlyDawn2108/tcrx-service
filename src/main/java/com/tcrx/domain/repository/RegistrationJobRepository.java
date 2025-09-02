@@ -70,4 +70,11 @@ public interface RegistrationJobRepository extends CrudRepository<RegistrationJo
     @Modifying
     @Query("UPDATE registration_jobs SET billed = true, updated_at = :now WHERE id = :id")
     int markBilled(@Param("id") UUID id, @Param("now") Instant now);
+    
+    @Query("SELECT * FROM registration_jobs WHERE status = 'IN_PROGRESS' AND (last_attempt_at < :staleThreshold OR (last_attempt_at IS NULL AND updated_at < :staleThreshold))")
+    List<RegistrationJob> findStaleInProgressJobs(@Param("staleThreshold") Instant staleThreshold);
+    
+    @Modifying
+    @Query("UPDATE registration_jobs SET status = 'READY', updated_at = :now WHERE id IN (:ids)")
+    int markJobsReady(@Param("ids") List<UUID> ids, @Param("now") Instant now);
 }

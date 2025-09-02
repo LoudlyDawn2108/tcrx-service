@@ -65,23 +65,87 @@ credits:
 jobs:
   attemptRetentionDays: ${JOBS_ATTEMPT_RETENTION_DAYS:7}
 
+recovery:
+  staleJobThresholdMs: ${RECOVERY_STALE_JOB_THRESHOLD_MS:60000} # 1 minute default
+  adminEndpointEnabled: ${RECOVERY_ADMIN_ENDPOINT_ENABLED:false}
+  maxRecoveryBatchSize: ${RECOVERY_MAX_BATCH_SIZE:1000}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
+      base-path: /actuator
   endpoint:
     health:
       show-details: when-authorized
+      show-components: always
+      probes:
+        enabled: true
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
   prometheus:
     metrics:
       export:
         enabled: ${PROMETHEUS_ENABLED:true}
+        step: 10s
+  metrics:
+    enable:
+      all: true
+    export:
+      prometheus:
+        enabled: ${PROMETHEUS_ENABLED:true}
+    tags:
+      application: tcrx
+      environment: ${SPRING_PROFILES_ACTIVE:default}
 
 logging:
   level:
     com.tcrx: DEBUG
-    org.springframework.security: DEBUG
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId:-}] %logger{36} - %msg%n"
+    org.springframework.security: WARN
+    org.springframework.web: INFO
+    org.springframework.boot.actuator: INFO
+    io.micrometer: INFO
+  # Pattern will be overridden by logback-spring.xml for JSON logging
+
+---
+# Observability profile - Enhanced monitoring and metrics
+spring:
+  config:
+    activate:
+      on-profile: observability
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*" # Expose all actuator endpoints for observability
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+    env:
+      show-values: when-authorized
+    configprops:
+      show-values: when-authorized
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+        step: 5s # More frequent metric collection
+  metrics:
+    enable:
+      all: true
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[tcrx.attempts.latency]": true
+        "[tcrx.job.timeToSuccess]": true
+
+logging:
+  level:
+    com.tcrx: TRACE # More detailed logging for observability
+    io.micrometer: DEBUG
+    org.springframework.boot.actuator: DEBUG

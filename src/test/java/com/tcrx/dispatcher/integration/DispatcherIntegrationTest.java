@@ -10,6 +10,7 @@ import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.domain.repository.UserRepository;
 import com.tcrx.infrastructure.time.SystemTimeProvider;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.scheduler.service.DispatchChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.AfterEach;
@@ -96,7 +97,7 @@ class DispatcherIntegrationTest {
             billingService,
             new SystemTimeProvider(),
             properties,
-            new SimpleMeterRegistry()
+            new MetricsService(new SimpleMeterRegistry())
         );
     }
     
@@ -153,7 +154,7 @@ class DispatcherIntegrationTest {
                 new DispatcherProperties.RetryConfig(5, 10000, 0),
                 new DispatcherProperties.AttemptConfig(5000)
             ),
-            new SimpleMeterRegistry()
+            new MetricsService(new SimpleMeterRegistry())
         );
         
         // Act
@@ -202,7 +203,7 @@ class DispatcherIntegrationTest {
             billingService,
             new SystemTimeProvider(),
             properties,
-            new SimpleMeterRegistry()
+            new MetricsService(new SimpleMeterRegistry())
         );
         
         // Act
@@ -246,7 +247,7 @@ class DispatcherIntegrationTest {
                 new DispatcherProperties.RetryConfig(5, 10000, 0),
                 new DispatcherProperties.AttemptConfig(5000)
             ),
-            new SimpleMeterRegistry()
+            new MetricsService(new SimpleMeterRegistry())
         );
         
         // Act
@@ -291,7 +292,7 @@ class DispatcherIntegrationTest {
                 new DispatcherProperties.RetryConfig(5, 10000, 0),
                 new DispatcherProperties.AttemptConfig(5000)
             ),
-            new SimpleMeterRegistry()
+            new MetricsService(new SimpleMeterRegistry())
         );
         final UUID jobId = job.id();
         

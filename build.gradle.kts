@@ -21,6 +21,7 @@ repositories {
 dependencyManagement {
     imports {
         mavenBom("org.testcontainers:testcontainers-bom:1.19.8")
+        mavenBom("org.springframework.modulith:spring-modulith-bom:1.2.4")
     }
 }
 
@@ -37,6 +38,9 @@ dependencies {
     implementation("com.zaxxer:HikariCP")
     implementation("io.micrometer:micrometer-registry-prometheus")
     
+    // JSON logging dependencies
+    implementation("net.logstash.logback:logstash-logback-encoder:7.4")
+    
     // JWT dependencies
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     implementation("io.jsonwebtoken:jjwt-impl:0.12.6")
@@ -44,6 +48,10 @@ dependencies {
     
     runtimeOnly("org.postgresql:postgresql")
 
+    // Spring Modulith dependencies
+    implementation("org.springframework.modulith:spring-modulith-starter-core")
+    testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+    
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
     testImplementation("org.testcontainers:junit-jupiter")

@@ -6,6 +6,7 @@ import com.tcrx.domain.model.JobStatus;
 import com.tcrx.domain.model.RegistrationJob;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.domain.repository.RegistrationJobRepository;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.jobs.dto.BulkCreateJobRequest;
 import com.tcrx.jobs.dto.BulkCreateJobResponse;
 import com.tcrx.jobs.dto.CreateJobRequest;
@@ -43,6 +44,9 @@ class JobServiceTest {
     
     @Mock
     private PricingProperties pricingProperties;
+    
+    @Mock
+    private MetricsService metricsService;
     
     @InjectMocks
     private JobService jobService;

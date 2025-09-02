@@ -99,20 +99,87 @@ Key configuration properties in `application.yml`:
 
 ## Module Structure
 
-The application is organized into Spring Modulith modules:
+The application is organized into Spring Modulith modules for better maintainability and clear boundaries:
 
-1. **auth** - Authentication and JWT handling
-2. **users** - User management and profiles
-3. **credits** - Credit ledger and balance management
-4. **jobs** - Job creation and state management
-5. **scheduler** - Job scheduling and timing
-6. **dispatcher** - Job execution and retry logic
-7. **upstream** - External API integration
-8. **billing** - Success billing orchestration
-9. **events** - Domain events and SSE streams
-10. **observability** - Metrics and logging
-11. **recovery** - Startup recovery and cleanup
-12. **infra** - Shared infrastructure components
+### Core Modules
+
+1. **auth** - Authentication and authorization services
+
+    - JWT token management and security configuration
+    - User login/signup with password hashing
+    - Published events: UserRegisteredEvent
+
+2. **credits** - Credit ledger and balance management
+
+    - Credit operations abstraction over TigerBeetle
+    - Credit balance queries and debits
+    - Published events: CreditDebitedEvent
+
+3. **jobs** - Registration job aggregate and lifecycle
+
+    - Job creation, state tracking, and queries
+    - Job idempotency and status management
+    - Published events: JobCreatedEvent
+
+4. **scheduler** - Job scheduling and timing management
+
+    - Promotion of PENDING jobs to READY based on start time
+    - Exact-second dispatch timing with tolerances
+
+5. **dispatcher** - Job execution and retry engine
+
+    - READY job execution and retry logic
+    - State transitions and upstream coordination
+    - Published events: JobAttemptEvent, JobSucceededEvent, JobFailedEvent
+
+6. **upstream** - Session management and university API communication
+
+    - HTTP client for external registration API
+    - Authentication session management
+
+7. **events** - Domain events and Server-Sent Events (SSE)
+
+    - SSE endpoint management and user isolation
+    - Job event broadcasting and heartbeat functionality
+    - Shared domain events for cross-module communication
+
+8. **recovery** - Startup recovery and maintenance operations
+
+    - Stale IN_PROGRESS job recovery
+    - Scheduled purge of old attempts
+    - System consistency maintenance
+
+9. **infrastructure** - Shared configuration and cross-cutting concerns
+
+    - Time providers, health checks, metrics
+    - Web configuration and transaction management
+
+10. **domain** - Core business entities and repositories
+    - Domain models and repository interfaces
+    - Business entity persistence contracts
+
+### Module Dependencies
+
+The module structure enforces clean boundaries and prevents circular dependencies.
+A visual diagram is generated at `build/spring-modulith-docs/components.puml` showing the relationships between modules.
+
+### Module Verification
+
+Module structure and boundaries are verified using Spring Modulith:
+
+```bash
+# Verify module structure and generate documentation
+./gradlew test --tests "ModuleDocumentationTest"
+
+# Test event publication across modules
+./gradlew test --tests "EventPublicationTest"
+```
+
+Documentation is generated in `build/spring-modulith-docs/` including:
+
+-   PlantUML component diagrams
+-   Individual module documentation
+-   Module dependency relationships
 
 ## Docker Services
 
@@ -178,8 +245,19 @@ curl -X POST http://localhost:8080/api/jobs \
     "idempotencyKey": "unique-key-123"
   }'
 
-# Watch SSE events
-curl http://localhost:8080/api/events/stream \
-  -H "Authorization: Bearer <jwt-token>" \
-  -H "Accept: text/event-stream"
+# Watch SSE events (real-time job updates)
+curl -N -H "Authorization: Bearer <jwt-token>" \
+  http://localhost:8080/api/jobs/events
+
+# Example SSE events you'll receive:
+# event: connected
+# data: Connected to job events stream
+#
+# : heartbeat
+#
+# event: job.attempt
+# data: {"type":"job.attempt","jobId":"...","attemptNumber":1,"started":true}
+#
+# event: job.success
+# data: {"type":"job.success","jobId":"...","totalAttempts":3,"courseSubjectId":"CS101"}
 ```

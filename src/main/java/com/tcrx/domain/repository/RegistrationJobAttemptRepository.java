@@ -1,6 +1,7 @@
 package com.tcrx.domain.repository;
 
 import com.tcrx.domain.model.RegistrationJobAttempt;
+import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
@@ -29,6 +30,10 @@ public interface RegistrationJobAttemptRepository extends CrudRepository<Registr
     @Query("SELECT COUNT(*) FROM registration_job_attempts WHERE job_id = :jobId")
     int countByJobId(@Param("jobId") UUID jobId);
     
+    @Query("SELECT COUNT(*) FROM registration_job_attempts WHERE started_at < :cutoff")
+    long countByStartedAtBefore(@Param("cutoff") Instant cutoff);
+    
+    @Modifying
     @Query("DELETE FROM registration_job_attempts WHERE started_at < :cutoff")
     int deleteOlderThan(@Param("cutoff") Instant cutoff);
 }

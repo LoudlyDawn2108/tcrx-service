@@ -6,13 +6,16 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.Collection;
+import java.util.List;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -37,11 +40,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 JwtService.JwtPrincipal principal = jwtService.parseToken(token);
                 
                 if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                    Collection<GrantedAuthority> authorities = getAuthorities(principal);
                     UsernamePasswordAuthenticationToken authToken = 
                             new UsernamePasswordAuthenticationToken(
                                     principal,
                                     null,
-                                    Collections.emptyList()
+                                    authorities
                             );
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
@@ -53,5 +57,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         
         filterChain.doFilter(request, response);
+    }
+    
+    /**
+     * Simple role assignment based on username.
+     * In a real application, this would be based on user roles stored in database.
+     */
+    private Collection<GrantedAuthority> getAuthorities(JwtService.JwtPrincipal principal) {
+        // For now, simple role assignment: usernames starting with "admin" get ADMIN role
+        if (principal.username().toLowerCase().startsWith("admin")) {
+            return List.of(
+                new SimpleGrantedAuthority("ROLE_ADMIN"),
+                new SimpleGrantedAuthority("ROLE_USER")
+            );
+        } else {
+            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        }
     }
 }

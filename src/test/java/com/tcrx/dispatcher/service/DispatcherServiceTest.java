@@ -7,6 +7,7 @@ import com.tcrx.domain.model.RegistrationJobAttempt;
 import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.scheduler.service.DispatchChannel;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,7 +65,7 @@ class DispatcherServiceTest {
             billingService,
             timeProvider,
             properties,
-            meterRegistry
+            new MetricsService(meterRegistry)
         );
     }
     

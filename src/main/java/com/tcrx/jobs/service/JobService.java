@@ -6,6 +6,7 @@ import com.tcrx.domain.model.JobStatus;
 import com.tcrx.domain.model.RegistrationJob;
 import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
 import com.tcrx.domain.repository.RegistrationJobRepository;
+import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.jobs.dto.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,7 @@ public class JobService {
     private final RegistrationJobAttemptRepository attemptRepository;
     private final CreditLedger creditLedger;
     private final PricingProperties pricingProperties;
+    private final MetricsService metricsService;
     
     @Value("${registration.retry.maxAttempts:100}")
     private int defaultMaxAttempts;
@@ -40,12 +42,14 @@ public class JobService {
         RegistrationJobRepository jobRepository,
         RegistrationJobAttemptRepository attemptRepository,
         CreditLedger creditLedger,
-        PricingProperties pricingProperties
+        PricingProperties pricingProperties,
+        MetricsService metricsService
     ) {
         this.jobRepository = jobRepository;
         this.attemptRepository = attemptRepository;
         this.creditLedger = creditLedger;
         this.pricingProperties = pricingProperties;
+        this.metricsService = metricsService;
     }
     
     @Transactional
@@ -87,6 +91,13 @@ public class JobService {
         try {
             RegistrationJob savedJob = jobRepository.save(job);
             logger.info("Created job {} with status {} for user {}", savedJob.id(), savedJob.status(), userId);
+            
+            // Record metrics
+            metricsService.recordJobSubmitted();
+            if (savedJob.status() == JobStatus.READY) {
+                metricsService.incrementQueueDepth();
+            }
+            
             return toJobSummary(savedJob, getAttemptsCount(savedJob.id()));
         } catch (DataIntegrityViolationException e) {
             // Race condition: another thread created job with same idempotency key
