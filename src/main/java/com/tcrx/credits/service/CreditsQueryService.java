@@ -1,7 +1,7 @@
 package com.tcrx.credits.service;
 
-import com.tcrx.domain.repository.CreditLedgerRepository;
-import com.tcrx.domain.repository.UserRepository;
+import com.tcrx.auth.repository.UserRepository;
+import com.tcrx.credits.repository.CreditLedgerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

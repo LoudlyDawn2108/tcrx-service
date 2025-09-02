@@ -2,6 +2,8 @@ package com.tcrx.events.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tcrx.events.dto.JobEvent;
+import com.tcrx.events.dto.JobStatusUpdateEvent;
+import com.tcrx.events.dto.UserActivityEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -95,6 +97,27 @@ public class SseEventService {
      */
     public void broadcastEvent(JobEvent event) {
         UUID userId = event.getUserId();
+        sendEventToUser(userId, event.getType(), event);
+    }
+    
+    /**
+     * Broadcasts a job status update event to the specific user.
+     */
+    public void broadcastEvent(JobStatusUpdateEvent event) {
+        sendEventToUser(event.userId(), "job-status-update", event);
+    }
+    
+    /**
+     * Broadcasts a user activity event to the specific user.
+     */
+    public void broadcastEvent(UserActivityEvent event) {
+        sendEventToUser(event.userId(), "user-activity", event);
+    }
+    
+    /**
+     * Sends an event to a specific user.
+     */
+    private void sendEventToUser(UUID userId, String eventType, Object eventData) {
         SseEmitter emitter = userEmitters.get(userId);
         
         if (emitter == null) {
@@ -103,13 +126,12 @@ public class SseEventService {
         }
         
         try {
-            String eventData = objectMapper.writeValueAsString(event);
+            String data = objectMapper.writeValueAsString(eventData);
             emitter.send(SseEmitter.event()
-                .name(event.getType())
-                .data(eventData));
+                .name(eventType)
+                .data(data));
             
-            logger.debug("Broadcasted {} event for job {} to user {}", 
-                event.getType(), event.getJobId(), userId);
+            logger.debug("Broadcasted {} event to user {}", eventType, userId);
         } catch (IOException e) {
             logger.warn("Failed to send event to user: {}, removing emitter", userId, e);
             removeEmitter(userId);

@@ -1,7 +1,7 @@
 package com.tcrx.events.controller;
 
-import com.tcrx.auth.service.AuthenticationRequiredException;
-import com.tcrx.auth.service.JwtService;
+import com.tcrx.auth.api.AuthenticationException;
+import com.tcrx.auth.api.AuthenticationService;
 import com.tcrx.events.service.SseEventService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -25,11 +25,11 @@ public class SseController {
     private static final Logger logger = LoggerFactory.getLogger(SseController.class);
     
     private final SseEventService sseEventService;
-    private final JwtService jwtService;
+    private final AuthenticationService authenticationService;
     
-    public SseController(SseEventService sseEventService, JwtService jwtService) {
+    public SseController(SseEventService sseEventService, AuthenticationService authenticationService) {
         this.sseEventService = sseEventService;
-        this.jwtService = jwtService;
+        this.authenticationService = authenticationService;
     }
     
     /**
@@ -55,14 +55,10 @@ public class SseController {
     
     private UUID getUserIdFromRequest(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            try {
-                return jwtService.parseToken(token).userId();
-            } catch (Exception e) {
-                throw new AuthenticationRequiredException("Invalid JWT token");
-            }
+        try {
+            return authenticationService.extractUserFromAuthHeader(authHeader);
+        } catch (AuthenticationException e) {
+            throw e; // Let the global exception handler deal with it
         }
-        throw new AuthenticationRequiredException("No valid JWT token found");
     }
 }

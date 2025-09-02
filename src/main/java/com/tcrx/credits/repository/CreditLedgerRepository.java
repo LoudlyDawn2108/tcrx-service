@@ -1,6 +1,6 @@
-package com.tcrx.domain.repository;
+package com.tcrx.credits.repository;
 
-import com.tcrx.domain.model.CreditLedgerEntry;
+import com.tcrx.credits.model.CreditLedgerEntry;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;

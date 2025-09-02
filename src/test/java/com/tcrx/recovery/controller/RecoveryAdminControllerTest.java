@@ -1,7 +1,7 @@
 package com.tcrx.recovery.controller;
 
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
 import com.tcrx.recovery.service.RecoveryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

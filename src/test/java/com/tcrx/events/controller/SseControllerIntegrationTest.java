@@ -1,8 +1,8 @@
 package com.tcrx.events.controller;
 
 import com.tcrx.auth.service.JwtService;
+import com.tcrx.events.api.EventPublisher;
 import com.tcrx.events.service.SseEventService;
-import com.tcrx.events.service.SseJobEventPublisher;
 import com.tcrx.events.dto.JobAttemptEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +47,7 @@ class SseControllerIntegrationTest {
     private SseEventService sseEventService;
     
     @Autowired
-    private SseJobEventPublisher eventPublisher;
+    private EventPublisher eventPublisher;
     
     private MockMvc mockMvc;
     private String authToken;

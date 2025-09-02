@@ -2,15 +2,15 @@ package com.tcrx.jobs.service;
 
 import com.tcrx.credits.config.PricingProperties;
 import com.tcrx.credits.service.CreditLedger;
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.jobs.dto.BulkCreateJobRequest;
 import com.tcrx.jobs.dto.BulkCreateJobResponse;
 import com.tcrx.jobs.dto.CreateJobRequest;
 import com.tcrx.jobs.dto.JobSummary;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.repository.RegistrationJobAttemptRepository;
+import com.tcrx.jobs.repository.RegistrationJobRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -272,8 +272,8 @@ class JobServiceTest {
         
         // Then
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).attemptsCount()).isEqualTo(3);
-        assertThat(result.get(0).status()).isEqualTo(JobStatus.READY);
+        assertThat(result.getFirst().attemptsCount()).isEqualTo(3);
+        assertThat(result.getFirst().status()).isEqualTo(JobStatus.READY);
     }
     
     @Test
@@ -288,6 +288,6 @@ class JobServiceTest {
         
         // Then
         assertThat(result).hasSize(1);
-        assertThat(result.get(0).attemptsCount()).isEqualTo(1);
+        assertThat(result.getFirst().attemptsCount()).isEqualTo(1);
     }
 }

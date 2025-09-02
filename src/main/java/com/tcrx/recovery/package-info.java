@@ -1,3 +1,7 @@
+@ApplicationModule(
+    displayName = "Recovery",
+    allowedDependencies = { "jobs", "infrastructure" }
+)
 /**
  * Recovery module - Startup recovery and maintenance operations.
  * <p>
@@ -16,6 +20,9 @@
  * <p>
  * Exported types:
  * - RecoveryService - Recovery operations
+ * - MaintenancePurgeLog - Purge log entries
  * </p>
  */
 package com.tcrx.recovery;
+
+import org.springframework.modulith.ApplicationModule;

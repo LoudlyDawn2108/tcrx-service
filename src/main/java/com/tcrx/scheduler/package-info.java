@@ -9,4 +9,10 @@
  * - SchedulerService - Job scheduling operations
  * </p>
  */
+@ApplicationModule(
+    displayName = "Scheduler",
+    allowedDependencies = { "jobs", "infrastructure" }
+)
 package com.tcrx.scheduler;
+
+import org.springframework.modulith.ApplicationModule;

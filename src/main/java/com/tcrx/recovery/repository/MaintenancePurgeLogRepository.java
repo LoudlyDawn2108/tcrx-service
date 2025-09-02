@@ -1,6 +1,6 @@
-package com.tcrx.domain.repository;
+package com.tcrx.recovery.repository;
 
-import com.tcrx.domain.model.MaintenancePurgeLog;
+import com.tcrx.recovery.model.MaintenancePurgeLog;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 

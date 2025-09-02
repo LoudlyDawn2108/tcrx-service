@@ -1,8 +1,8 @@
 package com.tcrx.credits.integration;
 
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.credits.service.CreditLedger;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

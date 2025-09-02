@@ -1,3 +1,7 @@
+@ApplicationModule(
+    displayName = "Jobs",
+    allowedDependencies = {}
+)
 /**
  * Jobs module - Registration job aggregate and lifecycle management.
  * <p>
@@ -7,7 +11,8 @@
  * <p>
  * Exported types:
  * - JobService - Job creation and query operations
- * - Job DTOs - Job request and response objects
+ * - RegistrationJob, RegistrationJobAttempt - Job domain models
+ * - JobStatus - Job status enumeration
  * </p>
  * <p>
  * Published events:
@@ -15,3 +20,5 @@
  * </p>
  */
 package com.tcrx.jobs;
+
+import org.springframework.modulith.ApplicationModule;

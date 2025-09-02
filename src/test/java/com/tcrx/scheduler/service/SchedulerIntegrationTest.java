@@ -1,12 +1,10 @@
 package com.tcrx.scheduler.service;
 
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.RegistrationJobRepository;
-import com.tcrx.domain.repository.UserRepository;
-import com.tcrx.scheduler.service.DispatchChannel;
-import com.tcrx.scheduler.service.SchedulerService;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.repository.RegistrationJobRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

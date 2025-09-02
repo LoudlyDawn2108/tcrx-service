@@ -1,9 +1,8 @@
 package com.tcrx.infrastructure.web;
 
-import com.tcrx.auth.service.AuthService;
-import com.tcrx.infrastructure.web.ErrorResponse;
-import com.tcrx.infrastructure.web.GlobalExceptionHandler;
-import com.tcrx.jobs.service.JobService;
+import com.tcrx.auth.api.AuthenticationException;
+import com.tcrx.credits.api.InsufficientCreditsException;
+import com.tcrx.jobs.service.JobNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -47,37 +46,23 @@ class GlobalExceptionHandlerTest {
     }
     
     @Test
-    void handleUsernameAlreadyExists_ShouldReturnConflict() {
+    void handleAuthentication_ShouldReturnUnauthorized() {
         // Given
-        AuthService.UsernameAlreadyExistsException ex = new AuthService.UsernameAlreadyExistsException("Username already exists");
+        AuthenticationException ex = new AuthenticationException("Authentication failed");
         
         // When
-        ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleUsernameAlreadyExists(ex);
-        
-        // Then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(response.getBody().error().code()).isEqualTo("USERNAME_ALREADY_EXISTS");
-        assertThat(response.getBody().error().message()).isEqualTo("Username already exists");
-    }
-    
-    @Test
-    void handleInvalidCredentials_ShouldReturnUnauthorized() {
-        // Given
-        AuthService.InvalidCredentialsException ex = new AuthService.InvalidCredentialsException("Invalid credentials");
-        
-        // When
-        ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleInvalidCredentials(ex);
+        ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleAuthentication(ex);
         
         // Then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getBody().error().code()).isEqualTo("INVALID_CREDENTIALS");
-        assertThat(response.getBody().error().message()).isEqualTo("Invalid credentials");
+        assertThat(response.getBody().error().code()).isEqualTo("AUTHENTICATION_FAILED");
+        assertThat(response.getBody().error().message()).isEqualTo("Authentication failed");
     }
     
     @Test
     void handleInsufficientCredits_ShouldReturnPaymentRequired() {
         // Given
-        JobService.InsufficientCreditsException ex = new JobService.InsufficientCreditsException("Insufficient credits");
+        InsufficientCreditsException ex = new InsufficientCreditsException(10, 5);
         
         // When
         ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleInsufficientCredits(ex);
@@ -91,7 +76,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void handleJobNotFound_ShouldReturnNotFound() {
         // Given
-        JobService.JobNotFoundException ex = new JobService.JobNotFoundException("Job not found");
+        JobNotFoundException ex = new JobNotFoundException("Job not found");
         
         // When
         ResponseEntity<ErrorResponse> response = globalExceptionHandler.handleJobNotFound(ex);

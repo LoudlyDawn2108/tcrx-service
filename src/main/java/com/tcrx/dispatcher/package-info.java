@@ -10,9 +10,14 @@
  * </p>
  * <p>
  * Published events:
- * - JobAttemptEvent - When job attempts are started/completed
+ * - JobStatusUpdateEvent - When job status changes
  * - JobSucceededEvent - When a job succeeds
- * - JobFailedEvent - When a job fails permanently
  * </p>
  */
+@ApplicationModule(
+    allowedDependencies = {"scheduler", "upstream", "events", "jobs", "credits", "infrastructure"}
+)
+
 package com.tcrx.dispatcher;
+
+import org.springframework.modulith.ApplicationModule;

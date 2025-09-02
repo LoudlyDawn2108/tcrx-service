@@ -1,7 +1,6 @@
 package com.tcrx.recovery.controller;
 
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.recovery.config.RecoveryProperties;
+import com.tcrx.jobs.model.RegistrationJob;
 import com.tcrx.recovery.service.RecoveryService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;

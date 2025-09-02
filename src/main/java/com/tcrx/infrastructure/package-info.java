@@ -1,15 +1,16 @@
 /**
- * Infrastructure module - Shared configuration and cross-cutting concerns.
- * <p>
- * This module provides shared infrastructure components like time providers,
- * transaction management, health checks, metrics, and web configuration.
- * </p>
- * <p>
- * Exported types:
- * - TimeProvider - System time abstraction
- * - Health indicators - Application health monitoring
- * - Metrics collectors - Performance monitoring
- * - Web configuration - Cross-cutting web concerns
- * </p>
+ * Infrastructure module for shared configurations and utilities.
+ * This module provides:
+ * - Time providers and scheduling utilities
+ * - ID generation services
+ * - Transaction management
+ * - Database migration (Flyway)
+ * - Cross-cutting concerns
  */
+@ApplicationModule(
+    displayName = "Infrastructure",
+    allowedDependencies = {}
+)
 package com.tcrx.infrastructure;
+
+import org.springframework.modulith.ApplicationModule;

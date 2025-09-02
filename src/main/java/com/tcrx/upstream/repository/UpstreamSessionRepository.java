@@ -1,6 +1,6 @@
-package com.tcrx.domain.repository;
+package com.tcrx.upstream.repository;
 
-import com.tcrx.domain.model.UpstreamSession;
+import com.tcrx.upstream.model.UpstreamSession;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;

@@ -1,13 +1,13 @@
 package com.tcrx.recovery.integration;
 
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.model.RegistrationJobAttempt;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.domain.repository.RegistrationJobRepository;
-import com.tcrx.domain.repository.UserRepository;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
+import com.tcrx.jobs.repository.RegistrationJobAttemptRepository;
+import com.tcrx.jobs.repository.RegistrationJobRepository;
 import com.tcrx.recovery.service.RecoveryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +24,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;

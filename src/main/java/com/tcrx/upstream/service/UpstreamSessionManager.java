@@ -1,10 +1,10 @@
 package com.tcrx.upstream.service;
 
-import com.tcrx.domain.model.UpstreamSession;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.UpstreamSessionRepository;
-import com.tcrx.domain.repository.UserRepository;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.upstream.config.UpstreamProperties;
+import com.tcrx.upstream.model.UpstreamSession;
+import com.tcrx.upstream.repository.UpstreamSessionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.time.Instant;

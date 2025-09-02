@@ -26,9 +26,11 @@ class ModuleDocumentationTest {
             modules.verify();
             System.out.println("Module verification passed!");
         } catch (Exception e) {
-            System.out.println("Module violations found: " + e.getMessage());
-            e.printStackTrace();
-            // Don't fail the test yet, let's see what the violations are
+            System.out.println("Module violations found:");
+//
+            
+            // Re-throw to fail the test
+            throw e;
         }
     }
     

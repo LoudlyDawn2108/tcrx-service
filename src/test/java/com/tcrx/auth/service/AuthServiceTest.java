@@ -5,10 +5,10 @@ import com.tcrx.auth.dto.AuthResponse;
 import com.tcrx.auth.dto.LoginRequest;
 import com.tcrx.auth.dto.SignupRequest;
 import com.tcrx.auth.dto.UserProfile;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.credits.config.PricingProperties;
 import com.tcrx.credits.service.CreditLedger;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +22,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)

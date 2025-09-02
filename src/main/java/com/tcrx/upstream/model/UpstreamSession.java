@@ -1,4 +1,4 @@
-package com.tcrx.domain.model;
+package com.tcrx.upstream.model;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.ReadOnlyProperty;

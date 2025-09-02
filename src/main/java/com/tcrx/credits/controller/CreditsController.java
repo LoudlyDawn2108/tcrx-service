@@ -1,14 +1,14 @@
 package com.tcrx.credits.controller;
 
-import com.tcrx.auth.service.AuthenticationRequiredException;
-import com.tcrx.auth.service.JwtService;
+import com.tcrx.auth.api.AuthenticationException;
+import com.tcrx.auth.api.AuthenticationService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
-import com.tcrx.credits.service.CreditLedger;
+import com.tcrx.credits.api.CreditService;
 import java.util.Map;
 
 /**
@@ -18,12 +18,12 @@ import java.util.Map;
 @RequestMapping("/api/credits")
 public class CreditsController {
     
-    private final CreditLedger creditLedger;
-    private final JwtService jwtService;
+    private final CreditService creditService;
+    private final AuthenticationService authenticationService;
     
-    public CreditsController(CreditLedger creditLedger, JwtService jwtService) {
-        this.creditLedger = creditLedger;
-        this.jwtService = jwtService;
+    public CreditsController(CreditService creditService, AuthenticationService authenticationService) {
+        this.creditService = creditService;
+        this.authenticationService = authenticationService;
     }
     
     /**
@@ -32,22 +32,18 @@ public class CreditsController {
      * @return Current credit balance
      */
     @GetMapping("/balance")
-    public ResponseEntity<Map<String, Long>> getBalance(HttpServletRequest request) {
+    public ResponseEntity<Map<String, Integer>> getBalance(HttpServletRequest request) {
         UUID userId = getUserIdFromRequest(request);
-        long balance = creditLedger.balance(userId);
+        int balance = creditService.getBalance(userId);
         return ResponseEntity.ok(Map.of("balance", balance));
     }
     
     private UUID getUserIdFromRequest(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            try {
-                return jwtService.parseToken(token).userId();
-            } catch (Exception e) {
-                throw new AuthenticationRequiredException("Invalid JWT token");
-            }
+        try {
+            return authenticationService.extractUserFromAuthHeader(authHeader);
+        } catch (AuthenticationException e) {
+            throw e; // Let the global exception handler deal with it
         }
-        throw new AuthenticationRequiredException("No valid JWT token found");
     }
 }

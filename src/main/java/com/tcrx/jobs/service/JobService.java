@@ -2,12 +2,13 @@ package com.tcrx.jobs.service;
 
 import com.tcrx.credits.config.PricingProperties;
 import com.tcrx.credits.service.CreditLedger;
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.infrastructure.metrics.MetricsService;
 import com.tcrx.jobs.dto.*;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
+import com.tcrx.jobs.repository.RegistrationJobAttemptRepository;
+import com.tcrx.jobs.repository.RegistrationJobRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -209,7 +210,7 @@ public class JobService {
             throw new JobNotFoundException("Job not found: " + jobId);
         }
         
-        List<com.tcrx.domain.model.RegistrationJobAttempt> attempts;
+        List<RegistrationJobAttempt> attempts;
         if (includeOld) {
             attempts = attemptRepository.findByJobIdOrderByAttemptNumberDesc(jobId);
         } else {
@@ -223,7 +224,7 @@ public class JobService {
             .toList();
     }
     
-    private JobAttemptSummary mapToAttemptSummary(com.tcrx.domain.model.RegistrationJobAttempt attempt) {
+    private JobAttemptSummary mapToAttemptSummary(RegistrationJobAttempt attempt) {
         return new JobAttemptSummary(
             attempt.id(),
             attempt.jobId(),

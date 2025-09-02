@@ -1,3 +1,6 @@
+@ApplicationModule(
+    allowedDependencies = {}
+)
 /**
  * Events module for Server-Sent Events (SSE) and domain event publishing.
  * 
@@ -11,15 +14,15 @@
  * Key components:
  * - {@link com.tcrx.events.controller.SseController} - SSE REST endpoint
  * - {@link com.tcrx.events.service.SseEventService} - Connection management and broadcasting
- * - {@link com.tcrx.events.service.SseJobEventPublisher} - Job event publisher implementation
+ * - {@link com.tcrx.events.service.EventPublisherImpl} - Event publisher implementation
  * - {@link com.tcrx.events.dto.JobEvent} - Event payload types
  * 
  * Exported types:
- * - JobCreatedEvent - Published when a job is created
- * - JobAttemptEvent - Published when a job attempt is started/completed
+ * - EventPublisher - API for publishing domain events
+ * - JobStatusUpdateEvent - Published for SSE streaming
+ * - UserActivityEvent - Published for observability
  * - JobSucceededEvent - Published when a job succeeds
- * - JobFailedEvent - Published when a job fails permanently
- * - CreditDebitedEvent - Published when credits are debited
- * - UserRegisteredEvent - Published when a user registers
  */
 package com.tcrx.events;
+
+import org.springframework.modulith.ApplicationModule;

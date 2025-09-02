@@ -1,6 +1,7 @@
 package com.tcrx.domain.repository;
 
-import com.tcrx.domain.model.User;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -55,16 +56,10 @@ class SimpleUserTest {
             10
         );
 
-        try {
-            User saved = userRepository.save(user);
-            assertThat(saved).isNotNull();
-            assertThat(saved.id()).isEqualTo(userId);
-            assertThat(saved.username()).isEqualTo("testuser");
-            assertThat(saved.creditsCached()).isEqualTo(10);
-        } catch (Exception e) {
-            System.err.println("Error saving user: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
-        }
+        User saved = userRepository.save(user);
+        assertThat(saved).isNotNull();
+        assertThat(saved.id()).isEqualTo(userId);
+        assertThat(saved.username()).isEqualTo("testuser");
+        assertThat(saved.creditsCached()).isEqualTo(10);
     }
 }

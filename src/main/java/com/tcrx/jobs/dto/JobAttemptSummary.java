@@ -1,7 +1,7 @@
 package com.tcrx.jobs.dto;
 
-import com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
 
 import java.time.Instant;
 
@@ -12,7 +12,7 @@ public record JobAttemptSummary(
     @JsonProperty("id") Long id,
     @JsonProperty("jobId") java.util.UUID jobId,
     @JsonProperty("attemptNumber") int attemptNumber,
-    @JsonProperty("status") AttemptStatus status,
+    @JsonProperty("status") RegistrationJobAttempt.AttemptStatus status,
     @JsonProperty("startedAt") Instant startedAt,
     @JsonProperty("endedAt") Instant endedAt,
     @JsonProperty("httpStatus") Integer httpStatus,

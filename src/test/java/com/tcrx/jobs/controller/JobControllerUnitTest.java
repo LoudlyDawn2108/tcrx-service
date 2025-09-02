@@ -1,9 +1,9 @@
 package com.tcrx.jobs.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tcrx.auth.service.JwtService;
-import com.tcrx.domain.model.JobStatus;
 import com.tcrx.jobs.dto.*;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
 import com.tcrx.jobs.service.JobService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,8 +22,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -203,7 +201,7 @@ class JobControllerUnitTest {
                 1L, 
                 jobId, 
                 1, 
-                com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus.SUCCESS,
+                RegistrationJobAttempt.AttemptStatus.SUCCESS,
                 Instant.now().minusSeconds(60),
                 Instant.now().minusSeconds(30),
                 200,
@@ -234,7 +232,7 @@ class JobControllerUnitTest {
                 1L, 
                 jobId, 
                 1, 
-                com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus.SUCCESS,
+                RegistrationJobAttempt.AttemptStatus.SUCCESS,
                 Instant.now().minusSeconds(60),
                 Instant.now().minusSeconds(30),
                 200,

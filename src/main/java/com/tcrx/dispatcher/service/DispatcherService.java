@@ -1,14 +1,16 @@
 package com.tcrx.dispatcher.service;
 
 import com.tcrx.dispatcher.config.DispatcherProperties;
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.model.RegistrationJobAttempt;
-import com.tcrx.domain.model.RegistrationJobAttempt.AttemptStatus;
-import com.tcrx.domain.repository.RegistrationJobRepository;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.infrastructure.time.TimeProvider;
-import com.tcrx.infrastructure.metrics.MetricsService;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
+import com.tcrx.jobs.model.RegistrationJobAttempt.AttemptStatus;
+import com.tcrx.jobs.api.JobService;
+import com.tcrx.infrastructure.api.TimeService;
+import com.tcrx.infrastructure.api.MetricsCollector;
+import com.tcrx.events.api.EventPublisher;
+import com.tcrx.events.dto.JobSucceededEvent;
+import com.tcrx.events.dto.JobStatusUpdateEvent;
 import com.tcrx.scheduler.service.DispatchChannel;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -34,37 +36,34 @@ public class DispatcherService {
     private static final Logger logger = LoggerFactory.getLogger(DispatcherService.class);
     
     private final DispatchChannel dispatchChannel;
-    private final RegistrationJobRepository jobRepository;
-    private final RegistrationJobAttemptRepository attemptRepository;
+    private final JobService jobService;
     private final UpstreamRegistrationService upstreamService;
-    private final JobEventPublisher eventPublisher;
+    private final EventPublisher eventPublisher;
     private final BillingService billingService;
-    private final TimeProvider timeProvider;
+    private final TimeService timeService;
     private final DispatcherProperties properties;
-    private final MetricsService metricsService;
+    private final MetricsCollector metricsCollector;
     
     private final ExecutorService executorService;
     private final AtomicBoolean running = new AtomicBoolean(false);
     
     public DispatcherService(
             DispatchChannel dispatchChannel,
-            RegistrationJobRepository jobRepository,
-            RegistrationJobAttemptRepository attemptRepository,
+            JobService jobService,
             UpstreamRegistrationService upstreamService,
-            JobEventPublisher eventPublisher,
+            EventPublisher eventPublisher,
             BillingService billingService,
-            TimeProvider timeProvider,
+            TimeService timeService,
             DispatcherProperties properties,
-            MetricsService metricsService) {
+            MetricsCollector metricsCollector) {
         this.dispatchChannel = dispatchChannel;
-        this.jobRepository = jobRepository;
-        this.attemptRepository = attemptRepository;
+        this.jobService = jobService;
         this.upstreamService = upstreamService;
         this.eventPublisher = eventPublisher;
         this.billingService = billingService;
-        this.timeProvider = timeProvider;
+        this.timeService = timeService;
         this.properties = properties;
-        this.metricsService = metricsService;
+        this.metricsCollector = metricsCollector;
         
         // Create executor service with configurable thread pool
         // For now, use a single thread - can be made configurable later
@@ -128,11 +127,11 @@ public class DispatcherService {
     public void processJob(UUID jobId) {
         logger.debug("Processing job {}", jobId);
         
-        // Try to transition job from READY to IN_PROGRESS atomically
-        Instant now = timeProvider.now();
-        int updated = jobRepository.transition(jobId, JobStatus.READY, JobStatus.IN_PROGRESS, now);
+                // Try to transition job from READY to IN_PROGRESS atomically
+        Instant now = timeService.now();
+        boolean transitioned = jobService.transitionJobStatus(jobId, JobStatus.READY, JobStatus.IN_PROGRESS, now);
         
-        if (updated == 0) {
+        if (!transitioned) {
             logger.debug("Job {} already taken by another dispatcher or not in READY state", jobId);
             return;
         }
@@ -140,14 +139,14 @@ public class DispatcherService {
         logger.info("Job {} transitioned to IN_PROGRESS", jobId);
         
         // Update metrics - job is now active
-        metricsService.incrementActiveJobs();
-        metricsService.decrementQueueDepth();
+        metricsCollector.incrementActiveJobs();
+        metricsCollector.decrementQueueDepth();
         
         // Get the job details
-        RegistrationJob job = jobRepository.findById(jobId).orElse(null);
+        RegistrationJob job = jobService.findJobById(jobId);
         if (job == null) {
             logger.error("Job {} not found after transition", jobId);
-            metricsService.decrementActiveJobs(); // Rollback metrics
+            metricsCollector.decrementActiveJobs(); // Rollback metrics
             return;
         }
         
@@ -159,7 +158,7 @@ public class DispatcherService {
      * Executes the retry loop for a job until success or termination conditions are met.
      */
     private void executeRetryLoop(RegistrationJob job) {
-        Instant jobStartTime = timeProvider.now();
+        Instant jobStartTime = timeService.now();
         int attemptNumber = 0;
         
         while (true) {
@@ -168,39 +167,48 @@ public class DispatcherService {
             logger.debug("Starting attempt {} for job {}", attemptNumber, job.id());
             
             // Publish attempt started event
-            eventPublisher.publishAttemptStarted(job.id(), job.userId(), attemptNumber);
+            eventPublisher.publishJobStatusUpdate(new JobStatusUpdateEvent(
+                job.id(), 
+                job.userId(), 
+                "ATTEMPT_STARTED", 
+                "Starting attempt " + attemptNumber,
+                timeService.now()
+            ));
             
             // Record attempt start
-            RegistrationJobAttempt attempt = RegistrationJobAttempt.start(job.id(), attemptNumber);
-            attempt = attemptRepository.save(attempt);
+            RegistrationJobAttempt attempt = jobService.createAttempt(job.id(), attemptNumber);
             
             // Execute the registration attempt
-            Instant attemptStart = timeProvider.now();
+            Instant attemptStart = timeService.now();
             UpstreamRegistrationService.RegistrationResult result = executeAttempt(job, attempt);
-            Duration attemptDuration = Duration.between(attemptStart, timeProvider.now());
+            Duration attemptDuration = Duration.between(attemptStart, timeService.now());
             
             // Update metrics
-            metricsService.recordAttemptStarted();
+            metricsCollector.recordAttemptStarted();
             
             // Complete the attempt record
             AttemptStatus attemptStatus = determineAttemptStatus(result);
-            attempt = attempt.complete(attemptStatus, result.httpStatus(), result.errorCode(), result.message());
-            attemptRepository.save(attempt);
+            jobService.completeAttempt(attempt.id(), attemptStatus, result.httpStatus(), result.errorCode(), result.message());
             
             // Publish attempt completed event
-            eventPublisher.publishAttemptCompleted(job.id(), job.userId(), attemptNumber, 
-                                                 attemptStatus == AttemptStatus.SUCCESS, result.message());
+            eventPublisher.publishJobStatusUpdate(new JobStatusUpdateEvent(
+                job.id(), 
+                job.userId(), 
+                "ATTEMPT_COMPLETED", 
+                "Attempt " + attemptNumber + " " + (attemptStatus == AttemptStatus.SUCCESS ? "succeeded" : "failed") + ": " + result.message(),
+                timeService.now()
+            ));
             
             // Check if this attempt succeeded
             if (attemptStatus == AttemptStatus.SUCCESS) {
-                metricsService.recordAttemptSuccess(attemptDuration);
-                Duration timeToSuccess = Duration.between(jobStartTime, timeProvider.now());
-                metricsService.recordJobTimeToSuccess(timeToSuccess);
+                metricsCollector.recordAttemptSuccess(attemptDuration);
+                Duration timeToSuccess = Duration.between(jobStartTime, timeService.now());
+                metricsCollector.recordJobTimeToSuccess(timeToSuccess);
                 handleJobSuccess(job, attemptNumber);
                 return;
             }
             
-            metricsService.recordAttemptFailure(attemptDuration);
+            metricsCollector.recordAttemptFailure(attemptDuration);
             
             // Check for terminal failure
             if (result.isTerminalFailure()) {
@@ -210,7 +218,7 @@ public class DispatcherService {
             }
             
             // Check retry termination conditions
-            Instant now = timeProvider.now();
+            Instant now = timeService.now();
             long elapsedMs = now.toEpochMilli() - jobStartTime.toEpochMilli();
             
             if (attemptNumber >= properties.retry().maxAttempts()) {
@@ -280,33 +288,39 @@ public class DispatcherService {
      */
     @Transactional
     public void handleJobSuccess(RegistrationJob job, int totalAttempts) {
-        Instant now = timeProvider.now();
+        Instant now = timeService.now();
         
         // Atomically mark job as succeeded (if not already)
-        int updated = jobRepository.markSucceededIfNot(job.id(), now);
+        boolean updated = jobService.markJobSucceeded(job.id(), now);
         
-        if (updated > 0) {
+        if (updated) {
             logger.info("Job {} succeeded after {} attempts", job.id(), totalAttempts);
             
             // Record job success metrics
-            metricsService.recordJobSucceeded();
-            metricsService.decrementActiveJobs();
+            metricsCollector.recordJobSucceeded();
+            metricsCollector.decrementActiveJobs();
             
             // Attempt billing
             boolean billingSuccess = billingService.billForSuccess(job.userId(), job.id(), 1); // TODO: get price from config
             
             if (billingSuccess) {
                 // Mark as billed
-                jobRepository.markBilled(job.id(), now);
+                jobService.markJobBilled(job.id(), now);
                 logger.info("Successfully billed user {} for job {}", job.userId(), job.id());
             } else {
                 // Billing failed - job remains SUCCEEDED but unbilled
-                // TODO: Consider marking as SUCCEEDED_UNPAID or implementing retry logic
                 logger.warn("Billing failed for job {} user {} - job succeeded but unbilled", job.id(), job.userId());
             }
             
             // Publish success event
-            eventPublisher.publishJobSucceeded(job.id(), job.userId(), totalAttempts);
+            eventPublisher.publishJobSucceeded(new JobSucceededEvent(
+                job.id(),
+                job.userId(),
+                job.courseSubjectId(),
+                String.valueOf(job.periodId()),
+                totalAttempts,
+                now
+            ));
         } else {
             logger.debug("Job {} was already marked as succeeded", job.id());
         }
@@ -317,19 +331,25 @@ public class DispatcherService {
      */
     @Transactional
     public void handleJobFailure(RegistrationJob job, int totalAttempts, String reason) {
-        Instant now = timeProvider.now();
+        Instant now = timeService.now();
         
-        int updated = jobRepository.markFailed(job.id(), now);
+        boolean updated = jobService.markJobFailed(job.id(), now);
         
-        if (updated > 0) {
+        if (updated) {
             logger.info("Job {} failed after {} attempts: {}", job.id(), totalAttempts, reason);
             
             // Record job failure metrics
-            metricsService.recordJobFailed();
-            metricsService.decrementActiveJobs();
+            metricsCollector.recordJobFailed();
+            metricsCollector.decrementActiveJobs();
             
             // Publish failure event
-            eventPublisher.publishJobFailed(job.id(), job.userId(), totalAttempts, reason);
+            eventPublisher.publishJobStatusUpdate(new JobStatusUpdateEvent(
+                job.id(),
+                job.userId(),
+                "FAILED",
+                "Job failed after " + totalAttempts + " attempts: " + reason,
+                now
+            ));
         }
     }
     

@@ -1,6 +1,7 @@
 package com.tcrx.jobs.dto;
 
-import com.tcrx.domain.model.JobStatus;
+
+import com.tcrx.jobs.model.JobStatus;
 
 import java.time.Instant;
 import java.util.UUID;

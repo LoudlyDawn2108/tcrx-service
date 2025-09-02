@@ -1,7 +1,7 @@
 package com.tcrx.scheduler.service;
 
-import com.tcrx.domain.model.RegistrationJob;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.jobs.model.RegistrationJob;
 import com.tcrx.jobs.service.JobService;
 import com.tcrx.scheduler.config.SchedulerProperties;
 import io.micrometer.core.instrument.Counter;
@@ -18,7 +18,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;

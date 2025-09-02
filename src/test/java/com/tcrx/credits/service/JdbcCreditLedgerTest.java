@@ -1,9 +1,9 @@
 package com.tcrx.credits.service;
 
-import com.tcrx.domain.model.CreditLedgerEntry;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.CreditLedgerRepository;
-import com.tcrx.domain.repository.UserRepository;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
+import com.tcrx.credits.model.CreditLedgerEntry;
+import com.tcrx.credits.repository.CreditLedgerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,11 +12,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

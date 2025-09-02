@@ -1,6 +1,7 @@
 package com.tcrx.events.dto;
 
-import com.tcrx.domain.model.JobStatus;
+
+import com.tcrx.jobs.model.JobStatus;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -14,8 +15,8 @@ public class JobUpdateEvent extends JobEvent {
     private final String courseSubjectId;
     private final String periodId;
     
-    public JobUpdateEvent(UUID jobId, UUID userId, JobStatus status, Instant startAt, 
-                         String courseSubjectId, String periodId) {
+    public JobUpdateEvent(UUID jobId, UUID userId, JobStatus status, Instant startAt,
+                          String courseSubjectId, String periodId) {
         super("job.update", jobId, userId);
         this.status = status;
         this.startAt = startAt;

@@ -1,3 +1,7 @@
+@ApplicationModule(
+    displayName = "Upstream",
+    allowedDependencies = { "auth", "infrastructure" }
+)
 /**
  * Upstream module - Session management and HTTP communication with university API.
  * <p>
@@ -7,8 +11,10 @@
  * </p>
  * <p>
  * Exported types:
- * - UpstreamClient - Registration HTTP client
- * - SessionService - Session management operations
+ * - UpstreamRegistrationService - Registration execution service
+ * - UpstreamSession - Session domain model
  * </p>
  */
 package com.tcrx.upstream;
+
+import org.springframework.modulith.ApplicationModule;

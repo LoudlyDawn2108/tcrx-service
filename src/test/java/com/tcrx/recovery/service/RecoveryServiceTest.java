@@ -1,13 +1,13 @@
 package com.tcrx.recovery.service;
 
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.MaintenancePurgeLog;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.repository.MaintenancePurgeLogRepository;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.domain.repository.RegistrationJobRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.repository.RegistrationJobAttemptRepository;
+import com.tcrx.jobs.repository.RegistrationJobRepository;
 import com.tcrx.recovery.config.RecoveryProperties;
+import com.tcrx.recovery.model.MaintenancePurgeLog;
+import com.tcrx.recovery.repository.MaintenancePurgeLogRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

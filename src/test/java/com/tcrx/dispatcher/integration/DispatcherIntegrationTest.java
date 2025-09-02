@@ -1,18 +1,17 @@
 package com.tcrx.dispatcher.integration;
 
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.dispatcher.config.DispatcherProperties;
 import com.tcrx.dispatcher.service.*;
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
-import com.tcrx.domain.model.RegistrationJobAttempt;
-import com.tcrx.domain.model.User;
-import com.tcrx.domain.repository.RegistrationJobRepository;
-import com.tcrx.domain.repository.RegistrationJobAttemptRepository;
-import com.tcrx.domain.repository.UserRepository;
-import com.tcrx.infrastructure.time.SystemTimeProvider;
-import com.tcrx.infrastructure.metrics.MetricsService;
-import com.tcrx.scheduler.service.DispatchChannel;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import com.tcrx.events.api.EventPublisher;
+import com.tcrx.infrastructure.api.MetricsCollector;
+import com.tcrx.infrastructure.api.TimeService;
+import com.tcrx.jobs.api.JobService;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
+import com.tcrx.jobs.repository.RegistrationJobAttemptRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -61,19 +59,25 @@ class DispatcherIntegrationTest {
     }
     
     @Autowired
-    private RegistrationJobRepository jobRepository;
-    
-    @Autowired
-    private RegistrationJobAttemptRepository attemptRepository;
+    private JobService jobService;
     
     @Autowired
     private UserRepository userRepository;
     
     @Autowired
-    private DispatchChannel dispatchChannel;
+    private EventPublisher eventPublisher;
+    
+    @Autowired
+    private TimeService timeService;
     
     @Autowired
     private BillingService billingService;
+    
+    @Autowired
+    private MetricsCollector metricsCollector;
+
+    @Autowired
+    private RegistrationJobAttemptRepository attemptRepository;
     
     private DispatcherService dispatcherService;
     private MockUpstreamRegistrationService mockUpstreamService;
@@ -90,14 +94,13 @@ class DispatcherIntegrationTest {
         
         dispatcherService = new DispatcherService(
             dispatchChannel,
-            jobRepository,
-            attemptRepository,
+            jobService,
             mockUpstreamService,
-            new InMemoryJobEventPublisher(),
+            eventPublisher,
             billingService,
-            new SystemTimeProvider(),
+            timeService,
             properties,
-            new MetricsService(new SimpleMeterRegistry())
+            metricsCollector
         );
     }
     
@@ -105,7 +108,6 @@ class DispatcherIntegrationTest {
     void cleanup() {
         // Clean up test data
         attemptRepository.deleteAll();
-        jobRepository.deleteAll();
         userRepository.deleteAll();
     }
     
@@ -124,7 +126,7 @@ class DispatcherIntegrationTest {
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
             "idempotency-key-1", 5, 10000L
         );
-        job = jobRepository.save(job.withStatus(JobStatus.READY));
+        job = jobService.saveJob(job.withStatus(JobStatus.READY));
         final UUID jobId = job.id();
         
         // Use a mock that fails first 2 attempts then succeeds
@@ -144,17 +146,16 @@ class DispatcherIntegrationTest {
         
         DispatcherService testDispatcher = new DispatcherService(
             dispatchChannel,
-            jobRepository,
-            attemptRepository,
+            jobService,
             retryThenSucceedService,
-            new InMemoryJobEventPublisher(),
+            eventPublisher,
             billingService,
-            new SystemTimeProvider(),
+            timeService,
             new DispatcherProperties(
                 new DispatcherProperties.RetryConfig(5, 10000, 0),
                 new DispatcherProperties.AttemptConfig(5000)
             ),
-            new MetricsService(new SimpleMeterRegistry())
+            metricsCollector
         );
         
         // Act
@@ -162,7 +163,7 @@ class DispatcherIntegrationTest {
         
         // Assert
         await().untilAsserted(() -> {
-            RegistrationJob updatedJob = jobRepository.findById(jobId).orElseThrow();
+            RegistrationJob updatedJob = jobService.findJobById(jobId);
             assertThat(updatedJob.status()).isEqualTo(JobStatus.SUCCEEDED);
             assertThat(updatedJob.billed()).isTrue();
         });
@@ -183,7 +184,7 @@ class DispatcherIntegrationTest {
             userId, "ALWAYS_FAIL", "PERIOD456", Instant.now().minusSeconds(1),
             "idempotency-key-2", 3, 10000L
         );
-        job = jobRepository.save(job.withStatus(JobStatus.READY));
+        job = jobService.saveJob(job.withStatus(JobStatus.READY));
         
         // Use a mock service that always fails with retryable errors
         UpstreamRegistrationService alwaysFailService = (userId1, courseSubjectId, periodId, timeoutMs) -> 
@@ -196,21 +197,20 @@ class DispatcherIntegrationTest {
         
         DispatcherService testDispatcher = new DispatcherService(
             dispatchChannel,
-            jobRepository,
-            attemptRepository,
+            jobService,
             alwaysFailService,
-            new InMemoryJobEventPublisher(),
+            eventPublisher,
             billingService,
-            new SystemTimeProvider(),
+            timeService,
             properties,
-            new MetricsService(new SimpleMeterRegistry())
+            metricsCollector
         );
         
         // Act
         testDispatcher.processJob(job.id());
         
         // Assert
-        RegistrationJob updatedJob = jobRepository.findById(job.id()).orElseThrow();
+        RegistrationJob updatedJob = jobService.findJobById(job.id());
         assertThat(updatedJob.status()).isEqualTo(JobStatus.FAILED);
         
         List<RegistrationJobAttempt> attempts = attemptRepository.findByJobIdOrderByAttemptNumberDesc(job.id());
@@ -229,7 +229,7 @@ class DispatcherIntegrationTest {
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
             "idempotency-key-3", 5, 10000L
         );
-        job = jobRepository.save(job.withStatus(JobStatus.READY));
+        job = jobService.saveJob(job.withStatus(JobStatus.READY));
         
         // Use a mock service that returns terminal failure (4xx)
         UpstreamRegistrationService terminalFailService = (userId1, courseSubjectId, periodId, timeoutMs) -> 
@@ -237,24 +237,23 @@ class DispatcherIntegrationTest {
         
         DispatcherService testDispatcher = new DispatcherService(
             dispatchChannel,
-            jobRepository,
-            attemptRepository,
+            jobService,
             terminalFailService,
-            new InMemoryJobEventPublisher(),
+            eventPublisher,
             billingService,
-            new SystemTimeProvider(),
+            timeService,
             new DispatcherProperties(
                 new DispatcherProperties.RetryConfig(5, 10000, 0),
                 new DispatcherProperties.AttemptConfig(5000)
             ),
-            new MetricsService(new SimpleMeterRegistry())
+            metricsCollector
         );
         
         // Act
         testDispatcher.processJob(job.id());
         
         // Assert
-        RegistrationJob updatedJob = jobRepository.findById(job.id()).orElseThrow();
+        RegistrationJob updatedJob = jobService.findJobById(job.id());
         assertThat(updatedJob.status()).isEqualTo(JobStatus.FAILED);
         
         List<RegistrationJobAttempt> attempts = attemptRepository.findByJobIdOrderByAttemptNumberDesc(job.id());
@@ -273,7 +272,8 @@ class DispatcherIntegrationTest {
             userId, "COURSE123", "PERIOD456", Instant.now().minusSeconds(1),
             "idempotency-key-4", 5, 10000L
         );
-        job = jobRepository.save(job.withStatus(JobStatus.READY));
+        job = jobService.createJob(job).withStatus(JobStatus.READY);
+        job = jobService.updateJobStatus(job.getJobId(), JobStatus.READY, "Ready for dispatch");
         
         // Make billing fail for this test
         // Use a mock service that always succeeds so we can test billing failure
@@ -281,18 +281,10 @@ class DispatcherIntegrationTest {
             UpstreamRegistrationService.RegistrationResult.success(100);
         
         DispatcherService testDispatcher = new DispatcherService(
-            dispatchChannel,
-            jobRepository,
-            attemptRepository,
-            alwaysSucceedService, // Always succeed upstream
-            new InMemoryJobEventPublisher(),
-            (userId1, jobId1, amount) -> false, // Always fail billing
-            new SystemTimeProvider(),
-            new DispatcherProperties(
-                new DispatcherProperties.RetryConfig(5, 10000, 0),
-                new DispatcherProperties.AttemptConfig(5000)
-            ),
-            new MetricsService(new SimpleMeterRegistry())
+            jobService,
+            eventPublisher,
+            timeService,
+            metricsCollector
         );
         final UUID jobId = job.id();
         
@@ -301,7 +293,7 @@ class DispatcherIntegrationTest {
         
         // Assert
         await().untilAsserted(() -> {
-            RegistrationJob updatedJob = jobRepository.findById(jobId).orElseThrow();
+            RegistrationJob updatedJob = jobService.findJobById(jobId);
             assertThat(updatedJob.status()).isEqualTo(JobStatus.SUCCEEDED);
             assertThat(updatedJob.billed()).isFalse(); // Should not be marked as billed
         });

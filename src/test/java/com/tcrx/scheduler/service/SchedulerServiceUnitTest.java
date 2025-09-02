@@ -1,8 +1,8 @@
 package com.tcrx.scheduler.service;
 
-import com.tcrx.domain.model.JobStatus;
-import com.tcrx.domain.model.RegistrationJob;
 import com.tcrx.infrastructure.time.FakeTimeProvider;
+import com.tcrx.jobs.model.JobStatus;
+import com.tcrx.jobs.model.RegistrationJob;
 import com.tcrx.jobs.service.JobService;
 import com.tcrx.scheduler.config.SchedulerProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -13,14 +13,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -58,7 +56,7 @@ class SchedulerServiceUnitTest {
         RegistrationJob pendingJob = createPendingJob(jobId, now.plusSeconds(30));
         
         when(jobService.selectPendingWithinHorizon(any(Instant.class)))
-            .thenReturn(Arrays.asList(pendingJob));
+            .thenReturn(List.of(pendingJob));
         when(jobService.markReady(jobId)).thenReturn(true);
         
         // Manually invoke promotion cycle
@@ -96,7 +94,7 @@ class SchedulerServiceUnitTest {
         RegistrationJob pendingJob = createPendingJob(jobId, now.plusSeconds(30));
         
         when(jobService.selectPendingWithinHorizon(any(Instant.class)))
-            .thenReturn(Arrays.asList(pendingJob));
+            .thenReturn(List.of(pendingJob));
         when(jobService.markReady(jobId)).thenReturn(false); // Already marked by another process
         
         // Manually invoke promotion cycle

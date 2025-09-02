@@ -1,6 +1,7 @@
 package com.tcrx.domain.repository;
 
-import com.tcrx.domain.model.User;
+import com.tcrx.auth.model.User;
+import com.tcrx.auth.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.jdbc.DataJdbcTest;

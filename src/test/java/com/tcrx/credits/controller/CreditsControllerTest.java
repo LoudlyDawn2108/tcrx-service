@@ -1,7 +1,7 @@
 package com.tcrx.credits.controller;
 
-import com.tcrx.auth.service.JwtService;
-import com.tcrx.credits.service.CreditLedger;
+import com.tcrx.auth.api.AuthenticationService;
+import com.tcrx.credits.api.CreditService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,10 +21,10 @@ import static org.mockito.Mockito.when;
 class CreditsControllerTest {
 
     @Mock
-    private CreditLedger creditLedger;
+    private CreditService creditService;
     
     @Mock
-    private JwtService jwtService;
+    private AuthenticationService authenticationService;
     
     @Mock
     private HttpServletRequest httpServletRequest;
@@ -33,12 +33,10 @@ class CreditsControllerTest {
     private CreditsController creditsController;
     
     private UUID userId;
-    private JwtService.JwtPrincipal jwtPrincipal;
     
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
-        jwtPrincipal = new JwtService.JwtPrincipal(userId, "testuser");
     }
 
     @Test
@@ -46,15 +44,15 @@ class CreditsControllerTest {
         // Given
         String authHeader = "Bearer valid-jwt-token";
         when(httpServletRequest.getHeader("Authorization")).thenReturn(authHeader);
-        when(jwtService.parseToken("valid-jwt-token")).thenReturn(jwtPrincipal);
-        when(creditLedger.balance(userId)).thenReturn(150L);
+        when(authenticationService.extractUserFromAuthHeader(authHeader)).thenReturn(userId);
+        when(creditService.getBalance(userId)).thenReturn(150);
         
         // When
-        ResponseEntity<Map<String, Long>> response = creditsController.getBalance(httpServletRequest);
+        ResponseEntity<Map<String, Integer>> response = creditsController.getBalance(httpServletRequest);
         
         // Then
         assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).containsEntry("balance", 150L);
+        assertThat(response.getBody()).containsEntry("balance", 150);
     }
 
     @Test
@@ -62,14 +60,14 @@ class CreditsControllerTest {
         // Given
         String authHeader = "Bearer valid-jwt-token";
         when(httpServletRequest.getHeader("Authorization")).thenReturn(authHeader);
-        when(jwtService.parseToken("valid-jwt-token")).thenReturn(jwtPrincipal);
-        when(creditLedger.balance(userId)).thenReturn(0L);
+        when(authenticationService.extractUserFromAuthHeader(authHeader)).thenReturn(userId);
+        when(creditService.getBalance(userId)).thenReturn(0);
         
         // When
-        ResponseEntity<Map<String, Long>> response = creditsController.getBalance(httpServletRequest);
+        ResponseEntity<Map<String, Integer>> response = creditsController.getBalance(httpServletRequest);
         
         // Then
         assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(response.getBody()).containsEntry("balance", 0L);
+        assertThat(response.getBody()).containsEntry("balance", 0);
     }
 }

@@ -1,6 +1,6 @@
-package com.tcrx.domain.repository;
+package com.tcrx.jobs.repository;
 
-import com.tcrx.domain.model.RegistrationJobAttempt;
+import com.tcrx.jobs.model.RegistrationJobAttempt;
 import org.springframework.data.jdbc.repository.query.Modifying;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.CrudRepository;

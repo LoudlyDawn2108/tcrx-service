@@ -1,4 +1,4 @@
-package com.tcrx.domain.model;
+package com.tcrx.jobs.model;
 
 public enum JobStatus {
     PENDING,

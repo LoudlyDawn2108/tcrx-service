@@ -1,8 +1,8 @@
 package com.tcrx.infrastructure.metrics;
 
 import com.tcrx.TcrxApplication;
+import com.tcrx.auth.repository.UserRepository;
 import com.tcrx.auth.service.AuthService;
-import com.tcrx.domain.repository.UserRepository;
 import com.tcrx.infrastructure.time.TimeProvider;
 import com.tcrx.jobs.dto.CreateJobRequest;
 import com.tcrx.jobs.service.JobService;
